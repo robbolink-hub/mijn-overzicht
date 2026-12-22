@@ -1,206 +1,980 @@
 <!DOCTYPE html>
-<html lang="nl"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Mijn overzicht</title>
-<link href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;600;800&display=swap" rel="stylesheet">
-<script src="https://accounts.google.com/gsi/client" async></script>
-<style>
-:root{color-scheme:light dark;--bg:#eef2f3;--card:#fff;--ink:#14262e;--mute:#5d7079;--line:#d5dfe2;--a1:#1668c7;--a2:#c2560f;--rain:#2b8fd6}
-@media(prefers-color-scheme:dark){:root{--bg:#0e191e;--card:#17262d;--ink:#e6eff2;--mute:#96abb4;--line:#2b3f48;--a1:#6db0ff;--a2:#ff9d5c}}
-*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.45 Figtree,system-ui,sans-serif}
-header,main{max-width:1200px;margin:auto;padding:14px}h1{margin:0 0 8px;font-size:30px}h2{margin:0 0 8px;font-size:17px}
-nav,.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
-button,input,select{font:inherit;color:inherit;background:var(--card);border:1px solid var(--line);border-radius:8px;padding:6px 10px;max-width:100%}
-button{cursor:pointer}nav button.on{background:var(--ink);color:var(--bg)}
-.grid{display:grid;gap:14px;grid-template-columns:repeat(auto-fit,minmax(min(330px,100%),1fr))}
-section{background:var(--card);border-radius:12px;padding:16px;min-width:0;margin-bottom:14px}
-.item{display:flex;gap:8px;justify-content:space-between;border-top:1px solid var(--line);padding:6px 0}
-.a1{border-left:4px solid var(--a1);padding-left:8px}.a2{border-left:4px solid var(--a2);padding-left:8px}
-small,.mute{color:var(--mute)}.scroll{overflow-x:auto}
-.hours{display:flex;gap:4px}.hour{min-width:48px;text-align:center}.bar{height:40px;display:flex;align-items:flex-end}.bar i{display:block;width:100%;background:var(--rain);border-radius:3px}
-.month{display:grid;grid-template-columns:repeat(7,minmax(90px,1fr));gap:3px}.day{border:1px solid var(--line);border-radius:6px;min-height:90px;padding:4px;font-size:12px;overflow-wrap:anywhere}.day.now{border:2px solid var(--ink)}.day.out{opacity:.45}.day div{margin-top:3px}
-table{border-collapse:collapse;font-size:13px}td{border:1px solid var(--line);padding:4px 8px;white-space:nowrap}
-svg{width:100%;height:150px;overflow:visible}
-</style></head><body>
-<header><h1 id="today"></h1><nav id="nav"></nav><p id="msg" class="mute" role="status"></p></header>
-<main>
-<div data-tab="Vandaag">
- <section><div class="row"><h2>Weer in <span id="city"></span></h2><input id="cityIn" placeholder="Andere plaats"><button onclick="setCity()">Zoek</button></div><div id="weather" class="scroll">Laden…</div></section>
- <div class="grid">
-  <section><h2>Agenda, komende 7 dagen</h2><div id="agenda"></div></section>
-  <section><h2>Ongelezen mail</h2><div id="mail"></div></section>
-  <section><h2>Taken</h2><div id="tasks"></div></section>
-  <section><h2>Deadlines</h2><div class="row"><input id="dlName" placeholder="Wat moet af?"><input id="dlDate" type="date"><button onclick="addDeadline()">Toevoegen</button></div><div id="deadlines"></div></section>
-  <section><h2>Gewoontes</h2><div class="row"><input id="hbName" placeholder="Nieuwe gewoonte"><button onclick="addHabit()">Toevoegen</button></div><div id="habits" class="scroll"></div></section>
- </div>
-</div>
-<div data-tab="Maand"><section><div class="row"><button onclick="shift(-1)">Vorige</button><h2 id="monthName"></h2><button onclick="shift(1)">Volgende</button></div><div class="scroll"><div id="month" class="month"></div></div></section></div>
-<div data-tab="Sport"><div class="grid">
- <section><h2>Krachtprogressie (Hevy)</h2><p><small>Kies het CSV-bestand uit de Hevy-export.</small></p><input type="file" accept=".csv" onchange="importHevy(this.files[0])"> <select id="exercise" onchange="drawSport()"></select><div id="lift"></div></section>
- <section><h2>Gewicht en voeding</h2><div class="row"><input id="bDate" type="date"><input id="bKg" type="number" step="0.1" placeholder="kg"><input id="bKcal" type="number" placeholder="kcal"><input id="bProt" type="number" placeholder="eiwit (g)"><button onclick="addBody()">Opslaan</button></div><div id="weight"></div><div id="body"></div></section>
-</div></div>
-<div data-tab="Geld"><section><h2>Financiën</h2><p><small>Het tabblad uit je Google-spreadsheet, alleen lezen.</small></p><div class="row"><button onclick="loadSheet(1)">Laad met account 1</button><button onclick="loadSheet(2)">Laad met account 2</button></div><div id="sheet" class="scroll"></div></section></div>
-<div data-tab="Instellingen"><section><h2>Google-accounts</h2><p><input id="cid" size="50" placeholder="OAuth client-ID (….apps.googleusercontent.com)"></p><div class="row"><button onclick="connect(1)">Koppel account 1</button><button onclick="connect(2)">Koppel account 2</button><button onclick="disconnect()">Ontkoppel beide</button></div></section>
-<section><h2>Back-up</h2><p><small>Gewoontes, deadlines en sportdata staan alleen in deze browser.</small></p><div class="row"><button onclick="backup()">Download back-up</button><label>Terugzetten <input type="file" accept=".json" onchange="restore(this.files[0])"></label></div></section></div>
-</main>
-<script>
-const SHEET='1ATrcS9mc92jyDVERX0hCLvn43T2lnlTnyKzItiX2bTs',GID=438874323;
-const $=id=>document.getElementById(id),G='https://www.googleapis.com/';
-const esc=s=>String(s??'').replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
-const iso=d=>new Date(d-d.getTimezoneOffset()*6e4).toISOString().slice(0,10);
-const nl=(d,o)=>new Date(d).toLocaleDateString('nl-NL',o);
-let S={cid:'',city:{name:'Almelo',lat:52.357,lon:6.663},dl:[],habits:[],body:{},lifts:{}},tok={},month=new Date();month.setDate(1);
-try{Object.assign(S,JSON.parse(localStorage.getItem('dash2'))||{});tok=JSON.parse(sessionStorage.getItem('tok'))||{}}catch(e){}
-const say=t=>$('msg').textContent=t;
-function save(){try{localStorage.setItem('dash2',JSON.stringify(S))}catch(e){say('Opslaan mislukt: de browseropslag is vol of geblokkeerd.')}}
-const live=()=>[1,2].filter(n=>tok[n]&&tok[n].exp>Date.now());
-const none='<p class="mute">Niets te tonen.</p>',link='<p class="mute">Koppel een account bij Instellingen.</p>';
+<html lang="nl" class="light">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Mijn Overzicht — Persoonlijk Dashboard</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+        tailwind.config = {
+            darkMode: 'class',
+            theme: {
+                extend: {
+                    fontFamily: { sans: ['Inter', 'system-ui', 'sans-serif'] }
+                }
+            }
+        }
+    </script>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <script src="https://unpkg.com/lucide@latest"></script>
+    <script src="https://accounts.google.com/gsi/client" async defer></script>
+    <style>
+        body { font-family: 'Inter', sans-serif; }
+        ::-webkit-scrollbar { width: 6px; height: 6px; }
+        ::-webkit-scrollbar-track { background: transparent; }
+        ::-webkit-scrollbar-thumb { background: rgba(148, 163, 184, 0.4); border-radius: 9999px; }
+        .dark ::-webkit-scrollbar-thumb { background: rgba(71, 85, 105, 0.6); }
+    </style>
+</head>
+<body class="bg-slate-50 text-slate-800 dark:bg-slate-950 dark:text-slate-100 min-h-screen transition-colors duration-200">
 
-function show(t){document.querySelectorAll('[data-tab]').forEach(e=>e.hidden=e.dataset.tab!==t);[...$('nav').children].forEach(b=>b.className=b.textContent===t?'on':'');if(t==='Maand')drawMonth()}
-['Vandaag','Maand','Sport','Geld','Instellingen'].forEach(t=>{const b=document.createElement('button');b.textContent=t;b.onclick=()=>show(t);$('nav').append(b)});
+    <div id="toast-container" class="fixed bottom-4 right-4 z-50 flex flex-col gap-2 max-w-sm w-full pointer-events-none px-4 sm:px-0"></div>
 
-// Google
-function connect(n){
- S.cid=$('cid').value.trim();save();
- if(!S.cid||!window.google)return say('Vul eerst je client-ID in (en controleer of Google niet geblokkeerd wordt).');
- google.accounts.oauth2.initTokenClient({client_id:S.cid,prompt:'select_account',
-  scope:['calendar.readonly','gmail.readonly','tasks','spreadsheets.readonly'].map(s=>G+'auth/'+s).join(' '),
-  callback:r=>{if(r.error)return say('Koppelen mislukt: '+r.error);tok[n]={t:r.access_token,exp:Date.now()+(r.expires_in-60)*1000};sessionStorage.setItem('tok',JSON.stringify(tok));say('Account '+n+' gekoppeld.');refresh()}
- }).requestAccessToken();
-}
-function disconnect(){tok={};sessionStorage.removeItem('tok');location.reload()}
-async function api(n,url,opt={}){
- const r=await fetch(url,{...opt,headers:{Authorization:'Bearer '+tok[n].t,'Content-Type':'application/json'}});
- if(!r.ok)throw Error('Account '+n+': fout '+r.status+' (staat de API aan en is toestemming gegeven?)');
- return r.json();
-}
-async function events(from,to){
- const all=[];
- for(const n of live()){
-  const cals=(await api(n,G+'calendar/v3/users/me/calendarList')).items.filter(c=>c.selected);
-  await Promise.all(cals.map(async c=>{
-   const q=new URLSearchParams({timeMin:from.toISOString(),timeMax:to.toISOString(),singleEvents:true,orderBy:'startTime',maxResults:250});
-   const r=await api(n,G+'calendar/v3/calendars/'+encodeURIComponent(c.id)+'/events?'+q);
-   for(const e of r.items||[]){
-    const allDay=!e.start.dateTime,start=new Date(e.start.dateTime||e.start.date+'T00:00'),end=new Date(e.end.dateTime||e.end.date+'T00:00');
-    all.push({n,start,end,allDay,title:e.summary||'(geen titel)'});
-   }
-  }));
- }
- return all.sort((a,b)=>a.start-b.start);
-}
-const time=e=>e.allDay?'hele dag':e.start.toLocaleTimeString('nl-NL',{hour:'2-digit',minute:'2-digit'});
-async function loadAgenda(){
- const now=new Date(),list=await events(now,new Date(+now+7*864e5));
- $('agenda').innerHTML=list.map(e=>`<div class="item a${e.n}"><span>${esc(e.title)}</span><small>${nl(e.start,{weekday:'short',day:'numeric'})}, ${time(e)}</small></div>`).join('')||none;
-}
-async function loadMail(){
- let h='';
- for(const n of live()){
-  const base=G+'gmail/v1/users/me/messages';
-  const l=await api(n,base+'?maxResults=6&q=is:unread in:inbox');
-  for(const m of await Promise.all((l.messages||[]).map(m=>api(n,base+'/'+m.id+'?format=metadata&metadataHeaders=Subject&metadataHeaders=From')))){
-   const v=k=>m.payload.headers.find(x=>x.name.toLowerCase()===k)?.value||'';
-   h+=`<div class="item a${n}"><span>${esc(v('subject')||'(geen onderwerp)')}<br><small>${esc(v('from').replace(/<.*>/,''))}</small></span></div>`;
-  }
- }
- $('mail').innerHTML=h||none;
-}
-async function loadTasks(){
- let h='';const T=G+'tasks/v1/';
- for(const n of live())for(const l of (await api(n,T+'users/@me/lists')).items||[])
-  for(const t of (await api(n,T+'lists/'+l.id+'/tasks?showCompleted=false&maxResults=50')).items||[])
-   h+=`<label class="item a${n}"><span><input type="checkbox" onchange="done(${n},'${esc(l.id)}','${esc(t.id)}',this)"> ${esc(t.title)}</span><small>${t.due?nl(t.due,{day:'numeric',month:'short'}):esc(l.title)}</small></label>`;
- $('tasks').innerHTML=h||none;
-}
-async function done(n,l,t,box){
- try{await api(n,G+`tasks/v1/lists/${l}/tasks/${t}`,{method:'PATCH',body:JSON.stringify({status:box.checked?'completed':'needsAction'})})}catch(e){box.checked=!box.checked;say(e.message)}
-}
-async function loadSheet(n){
- if(!live().includes(n))return say('Koppel eerst account '+n+'.');
- try{
-  const base='https://sheets.googleapis.com/v4/spreadsheets/'+SHEET;
-  const meta=await api(n,base+'?fields=sheets.properties');
-  const tab=(meta.sheets.find(s=>s.properties.sheetId===GID)||meta.sheets[0]).properties.title;
-  const v=await api(n,base+'/values/'+encodeURIComponent("'"+tab.replace(/'/g,"''")+"'"));
-  $('sheet').innerHTML='<table>'+(v.values||[]).map(r=>'<tr>'+r.map(c=>'<td>'+esc(c)+'</td>').join('')+'</tr>').join('')+'</table>';
- }catch(e){say(e.message)}
-}
-function refresh(){
- if(!live().length){['agenda','mail','tasks'].forEach(i=>$(i).innerHTML=link);return}
- [loadAgenda,loadMail,loadTasks].forEach(f=>f().catch(e=>say(e.message)));
-}
-function shift(d){month.setMonth(month.getMonth()+d);drawMonth()}
-async function drawMonth(){
- const m=new Date(month),first=new Date(m);first.setDate(1-(m.getDay()+6)%7);
- const days=[...Array(42)].map((_,i)=>{const d=new Date(first);d.setDate(d.getDate()+i);return d});
- let ev=[];try{ev=await events(first,new Date(+days[41]+864e5))}catch(e){say(e.message)}
- if(+m!==+month)return;
- $('monthName').textContent=nl(m,{month:'long',year:'numeric'});
- $('month').innerHTML=['ma','di','wo','do','vr','za','zo'].map(d=>'<b>'+d+'</b>').join('')+days.map(d=>{
-  const next=new Date(d);next.setDate(d.getDate()+1);
-  return `<div class="day ${d.getMonth()!==m.getMonth()?'out':''} ${iso(d)===iso(new Date())?'now':''}">${d.getDate()}`+
-  ev.filter(e=>e.start<next&&e.end>d).map(e=>`<div class="a${e.n}">${e.allDay?'':time(e)} ${esc(e.title)}</div>`).join('')+
-  S.dl.filter(x=>x.date===iso(d)).map(x=>`<div><b>Deadline: ${esc(x.name)}</b></div>`).join('')+'</div>'}).join('');
-}
+    <header class="sticky top-0 z-30 bg-white/85 dark:bg-slate-900/85 backdrop-blur-md border-b border-slate-200 dark:border-slate-800">
+        <div class="max-w-[1600px] mx-auto px-4 sm:px-6 py-3 flex flex-col gap-3">
+            <div class="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-3">
+                <div class="flex items-center justify-between">
+                    <div class="flex items-center gap-3">
+                        <div class="w-10 h-10 rounded-xl bg-gradient-to-br from-blue-600 to-emerald-500 flex items-center justify-center text-white shadow-sm">
+                            <i data-lucide="layout-dashboard" class="w-5 h-5"></i>
+                        </div>
+                        <div>
+                            <h1 class="text-lg sm:text-xl font-bold tracking-tight text-slate-900 dark:text-white leading-tight">Mijn Overzicht</h1>
+                            <p id="live-clock" class="text-xs sm:text-sm text-slate-500 dark:text-slate-400 font-medium">Laden...</p>
+                        </div>
+                    </div>
+                    <div class="flex items-center gap-2 lg:hidden">
+                        <button onclick="openGoogleModal()" class="p-2 rounded-xl bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-200" title="Google Accounts Koppelen">
+                            <i data-lucide="link" class="w-4 h-4"></i>
+                        </button>
+                        <button onclick="toggleTheme()" class="p-2 rounded-xl bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-200" title="Wissel Thema">
+                            <i data-lucide="moon" class="w-4 h-4 dark:hidden"></i>
+                            <i data-lucide="sun" class="w-4 h-4 hidden dark:block text-amber-400"></i>
+                        </button>
+                    </div>
+                </div>
 
-// Weer
-async function loadWeather(){
- const c=S.city;$('city').textContent=c.name;
- try{
-  const d=await(await fetch(`https://api.open-meteo.com/v1/forecast?latitude=${c.lat}&longitude=${c.lon}&hourly=temperature_2m,precipitation,precipitation_probability&forecast_hours=24&timezone=auto`)).json();
-  const h=d.hourly,max=Math.max(2,...h.precipitation);
-  $('weather').innerHTML='<div class="hours">'+h.time.map((t,i)=>`<div class="hour"><small>${t.slice(11,16)}</small><br><b>${Math.round(h.temperature_2m[i])}°</b><div class="bar"><i style="height:${h.precipitation[i]/max*100}%"></i></div><small>${h.precipitation[i]} mm<br>${h.precipitation_probability[i]}%</small></div>`).join('')+'</div>';
- }catch(e){$('weather').textContent='Weer ophalen mislukt. Probeer de pagina opnieuw te laden.'}
-}
-async function setCity(){
- const d=await(await fetch('https://geocoding-api.open-meteo.com/v1/search?count=1&language=nl&name='+encodeURIComponent($('cityIn').value))).json();
- const r=d.results?.[0];if(!r)return say('Plaats niet gevonden.');
- S.city={name:r.name,lat:r.latitude,lon:r.longitude};save();loadWeather();
-}
+                <div class="flex items-center bg-slate-100 dark:bg-slate-800/90 p-1 rounded-xl self-start sm:self-auto overflow-x-auto max-w-full">
+                    <button onclick="setAccountFilter('all')" id="filter-all" class="px-3.5 py-1.5 rounded-lg text-xs sm:text-sm font-semibold transition whitespace-nowrap bg-white dark:bg-slate-700 text-slate-900 dark:text-white shadow-sm">Alle accounts</button>
+                    <button onclick="setAccountFilter('acc1')" id="filter-acc1" class="px-3.5 py-1.5 rounded-lg text-xs sm:text-sm font-medium transition whitespace-nowrap text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white flex items-center gap-1.5">
+                        <span class="w-2.5 h-2.5 rounded-full bg-blue-500 inline-block"></span>
+                        <span id="nav-label-acc1">Persoonlijk</span>
+                        <span id="status-dot-acc1" class="hidden text-[10px] px-1.5 py-0.2 bg-blue-100 dark:bg-blue-900/50 text-blue-700 dark:text-blue-300 rounded-full">Live</span>
+                    </button>
+                    <button onclick="setAccountFilter('acc2')" id="filter-acc2" class="px-3.5 py-1.5 rounded-lg text-xs sm:text-sm font-medium transition whitespace-nowrap text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white flex items-center gap-1.5">
+                        <span class="w-2.5 h-2.5 rounded-full bg-emerald-500 inline-block"></span>
+                        <span id="nav-label-acc2">Werk</span>
+                        <span id="status-dot-acc2" class="hidden text-[10px] px-1.5 py-0.2 bg-emerald-100 dark:bg-emerald-900/50 text-emerald-700 dark:text-emerald-300 rounded-full">Live</span>
+                    </button>
+                </div>
 
-// Deadlines en gewoontes
-function addDeadline(){const name=$('dlName').value.trim(),date=$('dlDate').value;if(!name||!date)return say('Vul een naam en datum in.');S.dl.push({name,date});$('dlName').value='';save();drawLocal()}
-function addHabit(){const name=$('hbName').value.trim();if(!name)return;S.habits.push({name,days:{}});$('hbName').value='';save();drawLocal()}
-function tick(i,d){const x=S.habits[i].days;x[d]?delete x[d]:x[d]=1;save();drawLocal()}
-function remove(k,i){S[k].splice(i,1);save();drawLocal()}
-function drawLocal(){
- S.dl.sort((a,b)=>a.date.localeCompare(b.date));
- $('deadlines').innerHTML=S.dl.map((x,i)=>{const n=Math.round((new Date(x.date)-new Date(iso(new Date())))/864e5);
-  return `<div class="item"><span>${esc(x.name)}<br><small>${nl(x.date,{day:'numeric',month:'long'})}</small></span><span><b>${n<0?-n+' d te laat':n?'nog '+n+' d':'vandaag'}</b> <button onclick="remove('dl',${i})">Klaar</button></span></div>`}).join('')||none;
- const week=[...Array(7)].map((_,i)=>{const d=new Date();d.setDate(d.getDate()-6+i);return d});
- $('habits').innerHTML=S.habits.map((h,i)=>{let s=0;const d=new Date();if(!h.days[iso(d)])d.setDate(d.getDate()-1);while(h.days[iso(d)]){s++;d.setDate(d.getDate()-1)}
-  return `<div class="item"><span>${esc(h.name)} <small>${s} d op rij</small></span><button onclick="remove('habits',${i})" aria-label="Verwijder">×</button></div><div class="row">`+week.map(d=>`<button onclick="tick(${i},'${iso(d)}')" aria-pressed="${!!h.days[iso(d)]}">${h.days[iso(d)]?'✓':nl(d,{weekday:'short'})}</button>`).join('')+'</div>'}).join('');
-}
+                <div class="hidden lg:flex items-center gap-2.5">
+                    <button id="sync-btn" onclick="syncConnectedGoogleAccounts()" class="hidden items-center gap-1.5 px-3 py-2 rounded-xl text-xs font-semibold bg-blue-50 dark:bg-blue-950/60 text-blue-600 dark:text-blue-400 border border-blue-200 dark:border-blue-800">
+                        <i data-lucide="refresh-cw" class="w-3.5 h-3.5"></i> Sync Nu
+                    </button>
+                    <button onclick="openGoogleModal()" class="flex items-center gap-2 px-3.5 py-2 rounded-xl text-xs sm:text-sm font-medium bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-200 shadow-sm">
+                        <i data-lucide="sliders-horizontal" class="w-4 h-4 text-blue-500"></i> <span>Koppel Google Accounts</span>
+                    </button>
+                    <button onclick="toggleTheme()" class="p-2.5 rounded-xl bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-200 shadow-sm">
+                        <i data-lucide="moon" class="w-4 h-4 dark:hidden"></i>
+                        <i data-lucide="sun" class="w-4 h-4 hidden dark:block text-amber-400"></i>
+                    </button>
+                </div>
+            </div>
 
-// Sport
-function csv(text){const rows=[[]];let f='',q=false;for(let i=0;i<text.length;i++){const c=text[i];
- if(q){if(c!=='"')f+=c;else if(text[i+1]==='"'){f+='"';i++}else q=false}
- else if(c==='"')q=true;else if(c===','){rows.at(-1).push(f);f=''}else if(c==='\n'){rows.at(-1).push(f.trim());f='';rows.push([])}else f+=c}
- rows.at(-1).push(f.trim());return rows}
-function day(s){const m=s.match(/^(\d{1,2}) ([A-Za-z]{3})[a-z]* (\d{4})/);if(!m)return s.slice(0,10);
- const n='janfebmaraprmayjunjulaugsepoctnovdec'.indexOf(m[2].toLowerCase())/3+1;return `${m[3]}-${String(n).padStart(2,'0')}-${m[1].padStart(2,'0')}`}
-async function importHevy(file){
- const [head,...rows]=csv(await file.text()),col=n=>head.indexOf(n),e=col('exercise_title'),t=col('start_time'),w=col('weight_kg');
- if(e<0||t<0||w<0)return say('Dit lijkt geen Hevy-export in kg.');
- S.lifts={};for(const r of rows)if(+r[w]){const x=S.lifts[r[e]]??={},d=day(r[t]);x[d]=Math.max(x[d]||0,+r[w])}
- save();fill();say('Hevy-data geïmporteerd.');
-}
-function chart(obj){const p=Object.entries(obj).sort();if(!p.length)return none;
- const v=p.map(x=>x[1]),lo=Math.min(...v),hi=Math.max(...v),r=hi-lo||1,a=+new Date(p[0][0]),span=new Date(p.at(-1)[0])-a||1;
- const xy=p.map(([d,y])=>[(new Date(d)-a)/span*100,95-(y-lo)/r*90]);
- return `<svg viewBox="0 0 100 100" preserveAspectRatio="none"><polyline fill="none" stroke="var(--a1)" stroke-width="2" vector-effect="non-scaling-stroke" points="${xy.join(' ')}"/></svg><small>Laatste: ${v.at(-1)} kg, laagste ${lo}, hoogste ${hi} (${nl(p[0][0])} t/m ${nl(p.at(-1)[0])})</small>`}
-function fill(){$('exercise').innerHTML=Object.keys(S.lifts).sort().map(k=>`<option>${esc(k)}</option>`).join('');drawSport()}
-function addBody(){const d=$('bDate').value;if(!d)return say('Kies een datum.');const o=S.body[d]??={};
- for(const [k,id] of [['kg','bKg'],['kcal','bKcal'],['prot','bProt']])if($(id).value){o[k]=+$(id).value;$(id).value=''}save();drawSport()}
-function drawSport(){
- $('lift').innerHTML=chart(S.lifts[$('exercise').value]||{});
- const b=Object.entries(S.body).sort();
- $('weight').innerHTML=chart(Object.fromEntries(b.filter(x=>x[1].kg).map(([d,o])=>[d,o.kg])));
- $('body').innerHTML=b.slice(-7).reverse().map(([d,o])=>`<div class="item"><span>${nl(d)}</span><small>${o.kg??'–'} kg, ${o.kcal??'–'} kcal, ${o.prot??'–'} g eiwit</small></div>`).join('');
-}
-function backup(){const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify(S)],{type:'application/json'}));a.download='dashboard-backup.json';a.click()}
-async function restore(f){try{const d=JSON.parse(await f.text());if(!Array.isArray(d.dl)||!Array.isArray(d.habits))throw 0;Object.assign(S,d);save();location.reload()}catch(e){say('Dit is geen geldige back-up.')}}
+            <nav class="flex items-center gap-1.5 overflow-x-auto pt-1 border-t border-slate-100 dark:border-slate-800/80">
+                <button onclick="setActiveTab('dashboard')" id="tab-dashboard" class="px-3.5 py-1.5 rounded-xl text-xs sm:text-sm font-semibold flex items-center gap-2 bg-slate-900 text-white dark:bg-white dark:text-slate-900">
+                    <i data-lucide="layout-grid" class="w-4 h-4"></i> Dashboard
+                </button>
+                <button onclick="setActiveTab('agenda')" id="tab-agenda" class="px-3.5 py-1.5 rounded-xl text-xs sm:text-sm font-medium flex items-center gap-2 text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800">
+                    <i data-lucide="calendar-days" class="w-4 h-4"></i> Agenda (Maand)
+                </button>
+                <button onclick="setActiveTab('finance')" id="tab-finance" class="px-3.5 py-1.5 rounded-xl text-xs sm:text-sm font-medium flex items-center gap-2 text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800">
+                    <i data-lucide="wallet" class="w-4 h-4"></i> Financiën
+                </button>
+            </nav>
+        </div>
+    </header>
 
-$('today').textContent=nl(new Date(),{weekday:'long',day:'numeric',month:'long'});
-$('cid').value=S.cid;$('bDate').value=iso(new Date());
-show('Vandaag');refresh();drawLocal();fill();loadWeather();
-</script></body></html>
+    <main class="max-w-[1600px] mx-auto px-4 sm:px-6 py-6 space-y-6">
+
+        <!-- TAB 1: DASHBOARD -->
+        <div id="view-dashboard" class="space-y-6">
+            <div class="grid grid-cols-1 xl:grid-cols-12 gap-6">
+                <section class="xl:col-span-7 bg-white dark:bg-slate-900 rounded-2xl border border-slate-200/80 dark:border-slate-800 shadow-sm p-5 flex flex-col justify-between">
+                    <div>
+                        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-4">
+                            <div class="flex items-center gap-2.5">
+                                <div class="p-2 rounded-xl bg-sky-50 dark:bg-sky-950/60 text-sky-600 dark:text-sky-400">
+                                    <i data-lucide="cloud-rain" class="w-5 h-5"></i>
+                                </div>
+                                <div>
+                                    <h2 class="font-bold text-base text-slate-900 dark:text-white flex items-center gap-2">
+                                        Weer & Neerslag
+                                        <span id="weather-city-badge" class="text-xs font-semibold px-2.5 py-0.5 rounded-full bg-sky-100 dark:bg-sky-900/50 text-sky-700 dark:text-sky-300">Almelo</span>
+                                    </h2>
+                                    <p class="text-xs text-slate-500 dark:text-slate-400">Actueel & komende 20 uur</p>
+                                </div>
+                            </div>
+                            <form onsubmit="searchWeatherCity(event)" class="flex items-center gap-1.5">
+                                <div class="relative flex-1 sm:w-44">
+                                    <input type="text" id="weather-city-input" placeholder="Wijzig plaats..." class="w-full pl-3 pr-8 py-1.5 text-xs rounded-xl bg-slate-100 dark:bg-slate-800 focus:outline-none">
+                                    <button type="submit" class="absolute right-2 top-1/2 -translate-y-1/2 text-slate-400"><i data-lucide="search" class="w-3.5 h-3.5"></i></button>
+                                </div>
+                                <button type="button" onclick="fetchWeatherData()" class="p-1.5 rounded-xl bg-slate-100 dark:bg-slate-800 text-slate-500"><i data-lucide="rotate-cw" class="w-4 h-4"></i></button>
+                            </form>
+                        </div>
+
+                        <div id="weather-current" class="grid grid-cols-2 sm:grid-cols-4 gap-3 mb-5 p-3.5 rounded-2xl bg-gradient-to-r from-sky-50/90 via-blue-50/60 to-indigo-50/50 dark:from-slate-800/80 dark:to-slate-800/40 border border-sky-100 dark:border-slate-700/60">
+                            <div class="flex items-center gap-3 col-span-2 sm:col-span-1">
+                                <span id="wc-icon" class="text-3xl">⛅</span>
+                                <div>
+                                    <div id="wc-temp" class="text-2xl font-bold text-slate-900 dark:text-white">--°C</div>
+                                    <div id="wc-desc" class="text-xs text-slate-500 dark:text-slate-400 font-medium">Laden...</div>
+                                </div>
+                            </div>
+                            <div class="flex flex-col justify-center"><span class="text-[11px] text-slate-400 uppercase font-semibold">Gevoelstemp</span><span id="wc-apparent" class="text-sm font-semibold">--°C</span></div>
+                            <div class="flex flex-col justify-center"><span class="text-[11px] text-slate-400 uppercase font-semibold">Neerslag nu</span><span id="wc-precip" class="text-sm font-semibold text-sky-600 dark:text-sky-400">-- mm</span></div>
+                            <div class="flex flex-col justify-center"><span class="text-[11px] text-slate-400 uppercase font-semibold">Wind</span><span id="wc-wind" class="text-sm font-semibold">-- km/u</span></div>
+                        </div>
+                    </div>
+                    <div>
+                        <div class="flex items-center justify-between mb-2">
+                            <span class="text-xs font-semibold text-slate-600 dark:text-slate-300">Urenoverzicht & Neerslagverwachting</span>
+                            <span class="text-[11px] text-slate-400">Balkje = mm neerslag</span>
+                        </div>
+                        <div id="weather-hourly-scroll" class="flex gap-2 overflow-x-auto pb-2 pt-1 select-none"></div>
+                    </div>
+                </section>
+
+                <section class="xl:col-span-5 bg-white dark:bg-slate-900 rounded-2xl border border-slate-200/80 dark:border-slate-800 shadow-sm p-5 flex flex-col">
+                    <div class="flex items-center justify-between mb-4">
+                        <div class="flex items-center gap-2.5">
+                            <div class="p-2 rounded-xl bg-rose-50 dark:bg-rose-950/60 text-rose-600 dark:text-rose-400"><i data-lucide="hourglass" class="w-5 h-5"></i></div>
+                            <div>
+                                <h2 class="font-bold text-base text-slate-900 dark:text-white">Deadlines</h2>
+                                <p class="text-xs text-slate-500 dark:text-slate-400">Belangrijke mijlpalen & aftelklok</p>
+                            </div>
+                        </div>
+                        <button onclick="toggleForm('deadline-form')" class="flex items-center gap-1 px-2.5 py-1.5 rounded-xl text-xs font-semibold bg-slate-100 dark:bg-slate-800"><i data-lucide="plus" class="w-3.5 h-3.5"></i> Nieuw</button>
+                    </div>
+                    <form id="deadline-form" onsubmit="addDeadline(event)" class="hidden mb-4 p-3.5 rounded-xl bg-slate-50 dark:bg-slate-800/70 border border-slate-200 dark:border-slate-700 space-y-2.5">
+                        <input type="text" id="dl-title" required placeholder="Wat is de deadline?" class="w-full px-3 py-1.5 text-xs rounded-lg bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700">
+                        <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                            <input type="datetime-local" id="dl-date" required class="px-2.5 py-1.5 text-xs rounded-lg bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700">
+                            <select id="dl-account" class="px-2.5 py-1.5 text-xs rounded-lg bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700">
+                                <option value="acc1">Persoonlijk</option>
+                                <option value="acc2">Werk</option>
+                            </select>
+                        </div>
+                        <div class="flex justify-end gap-2">
+                            <button type="button" onclick="toggleForm('deadline-form')" class="px-2.5 py-1 text-xs text-slate-500">Annuleren</button>
+                            <button type="submit" class="px-3 py-1 text-xs font-semibold rounded-lg bg-rose-600 text-white">Toevoegen</button>
+                        </div>
+                    </form>
+                    <div id="deadlines-list" class="space-y-2.5 overflow-y-auto max-h-[250px] pr-1 flex-1"></div>
+                </section>
+            </div>
+
+            <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+                <section class="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200/80 dark:border-slate-800 shadow-sm p-5 flex flex-col h-[460px]">
+                    <div class="flex items-center justify-between mb-4">
+                        <div class="flex items-center gap-2.5">
+                            <div class="p-2 rounded-xl bg-blue-50 dark:bg-blue-950/60 text-blue-600 dark:text-blue-400"><i data-lucide="calendar" class="w-5 h-5"></i></div>
+                            <div>
+                                <h2 class="font-bold text-base text-slate-900 dark:text-white">Gecombineerde Agenda</h2>
+                                <p class="text-xs text-slate-500 dark:text-slate-400">Vandaag & binnenkort</p>
+                            </div>
+                        </div>
+                        <div class="flex items-center gap-1.5">
+                            <button onclick="setActiveTab('agenda')" class="px-2 py-1.5 rounded-xl text-[11px] font-semibold text-blue-600 dark:text-blue-400 hover:bg-blue-50 dark:hover:bg-blue-950/50">Maand</button>
+                            <button onclick="toggleForm('agenda-form')" class="flex items-center gap-1 px-2.5 py-1.5 rounded-xl text-xs font-semibold bg-slate-100 dark:bg-slate-800"><i data-lucide="plus" class="w-3.5 h-3.5"></i> Afspraak</button>
+                        </div>
+                    </div>
+                    <form id="agenda-form" onsubmit="addAgendaItem(event)" class="hidden mb-3 p-3 rounded-xl bg-slate-50 dark:bg-slate-800/70 border border-slate-200 dark:border-slate-700 space-y-2">
+                        <input type="text" id="ag-title" required placeholder="Titel van afspraak..." class="w-full px-3 py-1.5 text-xs rounded-lg bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700">
+                        <div class="grid grid-cols-2 gap-2">
+                            <input type="date" id="ag-date" required class="px-2.5 py-1.5 text-xs rounded-lg bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700">
+                            <input type="time" id="ag-time" required class="px-2.5 py-1.5 text-xs rounded-lg bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700">
+                        </div>
+                        <div class="grid grid-cols-2 gap-2">
+                            <input type="text" id="ag-loc" placeholder="Locatie / link" class="px-2.5 py-1.5 text-xs rounded-lg bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700">
+                            <select id="ag-account" class="px-2.5 py-1.5 text-xs rounded-lg bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700">
+                                <option value="acc1">Persoonlijk</option>
+                                <option value="acc2">Werk</option>
+                            </select>
+                        </div>
+                        <div class="flex justify-end gap-2">
+                            <button type="button" onclick="toggleForm('agenda-form')" class="px-2 py-1 text-xs text-slate-500">Sluit</button>
+                            <button type="submit" class="px-3 py-1 text-xs font-semibold rounded-lg bg-blue-600 text-white">Opslaan</button>
+                        </div>
+                    </form>
+                    <div id="agenda-list" class="space-y-3 overflow-y-auto pr-1 flex-1"></div>
+                </section>
+
+                <section class="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200/80 dark:border-slate-800 shadow-sm p-5 flex flex-col h-[460px]">
+                    <div class="flex items-center justify-between mb-4">
+                        <div class="flex items-center gap-2.5">
+                            <div class="p-2 rounded-xl bg-indigo-50 dark:bg-indigo-950/60 text-indigo-600 dark:text-indigo-400"><i data-lucide="mail" class="w-5 h-5"></i></div>
+                            <div>
+                                <div class="flex items-center gap-2">
+                                    <h2 class="font-bold text-base text-slate-900 dark:text-white">Belangrijke Mails</h2>
+                                    <span id="unread-mail-count" class="text-xs font-bold px-2 py-0.5 rounded-full bg-indigo-100 dark:bg-indigo-900/60 text-indigo-700 dark:text-indigo-300">0</span>
+                                </div>
+                                <p class="text-xs text-slate-500 dark:text-slate-400">Gecombineerde inboxen</p>
+                            </div>
+                        </div>
+                        <button onclick="toggleShowHandledMails()" id="toggle-handled-btn" class="text-xs text-slate-500 hover:text-indigo-600 font-medium">Toon afgehandeld</button>
+                    </div>
+                    <div id="mails-list" class="space-y-2.5 overflow-y-auto pr-1 flex-1"></div>
+                </section>
+
+                <section class="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200/80 dark:border-slate-800 shadow-sm p-5 flex flex-col h-[460px]">
+                    <div class="flex items-center justify-between mb-3">
+                        <div class="flex items-center gap-2.5">
+                            <div class="p-2 rounded-xl bg-emerald-50 dark:bg-emerald-950/60 text-emerald-600 dark:text-emerald-400"><i data-lucide="check-square" class="w-5 h-5"></i></div>
+                            <div>
+                                <h2 class="font-bold text-base text-slate-900 dark:text-white">Takenlijst</h2>
+                                <p class="text-xs text-slate-500 dark:text-slate-400" id="tasks-counter-text">Openstaande actiepunten</p>
+                            </div>
+                        </div>
+                        <button onclick="clearCompletedTasks()" class="text-xs text-slate-400 hover:text-rose-500">Wis voltooid</button>
+                    </div>
+                    <form onsubmit="addTask(event)" class="space-y-2 mb-3.5">
+                        <div class="flex items-center gap-1.5">
+                            <input type="text" id="new-task-input" required placeholder="Nieuwe taak toevoegen..." class="flex-1 px-3 py-2 text-xs rounded-xl bg-slate-100 dark:bg-slate-800 focus:outline-none">
+                            <select id="new-task-account" class="px-2.5 py-2 text-xs rounded-xl bg-slate-100 dark:bg-slate-800 font-medium">
+                                <option value="acc1">Persoonlijk</option>
+                                <option value="acc2">Werk</option>
+                            </select>
+                            <button type="submit" class="p-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white"><i data-lucide="plus" class="w-4 h-4"></i></button>
+                        </div>
+                        <div class="flex items-center gap-2">
+                            <label for="new-task-deadline" class="text-[11px] text-slate-500 dark:text-slate-400 whitespace-nowrap">Deadline:</label>
+                            <input type="date" id="new-task-deadline" class="flex-1 px-2.5 py-1 text-xs rounded-lg bg-slate-100 dark:bg-slate-800">
+                        </div>
+                    </form>
+                    <div id="tasks-list" class="space-y-2 overflow-y-auto pr-1 flex-1"></div>
+                </section>
+            </div>
+
+            <section class="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200/80 dark:border-slate-800 shadow-sm p-5">
+                <div class="flex flex-col md:flex-row md:items-center justify-between gap-4 mb-5">
+                    <div class="flex items-center gap-3">
+                        <div class="p-2.5 rounded-xl bg-amber-50 dark:bg-amber-950/60 text-amber-600 dark:text-amber-400"><i data-lucide="flame" class="w-5 h-5"></i></div>
+                        <div>
+                            <h2 class="font-bold text-base text-slate-900 dark:text-white">Habit Tracker — Deze Week</h2>
+                            <p class="text-xs text-slate-500 dark:text-slate-400">Klik op een dag om je gewoonte af te vinken en bouw je streak op</p>
+                        </div>
+                    </div>
+                    <div class="flex flex-col sm:flex-row sm:items-center gap-3">
+                        <div class="flex items-center gap-2.5 bg-slate-50 dark:bg-slate-800/80 px-3.5 py-2 rounded-xl border border-slate-200/70 dark:border-slate-700/70">
+                            <div class="text-xs font-medium text-slate-600 dark:text-slate-300">Vandaag: <span id="habit-today-score" class="font-bold text-slate-900 dark:text-white">0/0</span></div>
+                            <div class="w-24 h-2 bg-slate-200 dark:bg-slate-700 rounded-full overflow-hidden">
+                                <div id="habit-progress-bar" class="h-full bg-gradient-to-r from-amber-500 to-emerald-500 transition-all duration-300" style="width: 0%"></div>
+                            </div>
+                        </div>
+                        <form onsubmit="addHabit(event)" class="flex items-center gap-1.5">
+                            <input type="text" id="new-habit-emoji" placeholder="🎯" maxlength="2" class="w-10 text-center py-1.5 text-xs rounded-xl bg-slate-100 dark:bg-slate-800">
+                            <input type="text" id="new-habit-name" required placeholder="Nieuwe gewoonte..." class="w-40 sm:w-48 px-3 py-1.5 text-xs rounded-xl bg-slate-100 dark:bg-slate-800">
+                            <button type="submit" class="px-3 py-1.5 rounded-xl bg-amber-500 hover:bg-amber-600 text-white text-xs font-semibold flex items-center gap-1"><i data-lucide="plus" class="w-3.5 h-3.5"></i> Voeg toe</button>
+                        </form>
+                    </div>
+                </div>
+                <div class="overflow-x-auto">
+                    <table class="w-full text-left border-collapse min-w-[640px]">
+                        <thead><tr id="habit-table-head" class="border-b border-slate-200 dark:border-slate-800 text-xs text-slate-500 dark:text-slate-400"></tr></thead>
+                        <tbody id="habit-table-body" class="divide-y divide-slate-100 dark:divide-slate-800/70 text-sm"></tbody>
+                    </table>
+                </div>
+            </section>
+        </div>
+
+        <!-- TAB 2: AGENDA (MAANDOVERZICHT) -->
+        <section id="view-agenda" class="hidden space-y-6">
+            <div class="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200/80 dark:border-slate-800 shadow-sm p-5 space-y-5">
+                <div class="flex flex-col md:flex-row md:items-center justify-between gap-4">
+                    <div class="flex items-center gap-3">
+                        <div class="p-2.5 rounded-xl bg-blue-50 dark:bg-blue-950/60 text-blue-600 dark:text-blue-400"><i data-lucide="calendar-days" class="w-5 h-5"></i></div>
+                        <div>
+                            <h2 id="month-title" class="text-lg font-bold text-slate-900 dark:text-white">Maandoverzicht</h2>
+                            <p class="text-xs text-slate-500 dark:text-slate-400">Gecombineerde agenda-afspraken en deadlines van beide accounts</p>
+                        </div>
+                    </div>
+                    <div class="flex flex-wrap items-center gap-2">
+                        <button onclick="changeCalendarMonth(-1)" class="px-3 py-1.5 rounded-xl text-xs font-semibold bg-slate-100 dark:bg-slate-800">← Vorige</button>
+                        <button onclick="resetCalendarMonth()" class="px-3 py-1.5 rounded-xl text-xs font-semibold bg-blue-50 dark:bg-blue-950/60 text-blue-700 dark:text-blue-300">Vandaag</button>
+                        <button onclick="changeCalendarMonth(1)" class="px-3 py-1.5 rounded-xl text-xs font-semibold bg-slate-100 dark:bg-slate-800">Volgende →</button>
+                    </div>
+                </div>
+                <div class="grid grid-cols-7 gap-2 text-center text-xs font-semibold text-slate-500 dark:text-slate-400 pb-1">
+                    <div>Ma</div><div>Di</div><div>Wo</div><div>Do</div><div>Vr</div><div>Za</div><div>Zo</div>
+                </div>
+                <div id="month-calendar-grid" class="grid grid-cols-7 gap-2"></div>
+            </div>
+
+            <div class="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200/80 dark:border-slate-800 shadow-sm p-5">
+                <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-4">
+                    <div>
+                        <h3 id="selected-day-title" class="text-base font-bold text-slate-900 dark:text-white">Details voor geselecteerde dag</h3>
+                        <p class="text-xs text-slate-500 dark:text-slate-400">Afspraken en deadlines op deze datum</p>
+                    </div>
+                    <form onsubmit="addAgendaItemFromMonth(event)" class="flex flex-wrap items-center gap-2">
+                        <input type="text" id="month-ag-title" required placeholder="Nieuwe afspraak..." class="px-3 py-1.5 text-xs rounded-xl bg-slate-100 dark:bg-slate-800">
+                        <input type="time" id="month-ag-time" value="10:00" required class="px-2.5 py-1.5 text-xs rounded-xl bg-slate-100 dark:bg-slate-800">
+                        <select id="month-ag-account" class="px-2.5 py-1.5 text-xs rounded-xl bg-slate-100 dark:bg-slate-800">
+                            <option value="acc1">Persoonlijk</option>
+                            <option value="acc2">Werk</option>
+                        </select>
+                        <button type="submit" class="px-3 py-1.5 rounded-xl bg-blue-600 text-white text-xs font-semibold">+ Toevoegen</button>
+                    </form>
+                </div>
+                <div id="selected-day-items" class="space-y-2.5"></div>
+            </div>
+        </section>
+
+        <!-- TAB 3: FINANCIËN -->
+        <section id="view-finance" class="hidden space-y-6">
+            <div class="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200/80 dark:border-slate-800 shadow-sm p-5 space-y-4">
+                <div class="flex flex-col md:flex-row md:items-center justify-between gap-3">
+                    <div class="flex items-center gap-3">
+                        <div class="p-2.5 rounded-xl bg-emerald-50 dark:bg-emerald-950/60 text-emerald-600 dark:text-emerald-400"><i data-lucide="sheet" class="w-5 h-5"></i></div>
+                        <div>
+                            <h2 class="text-base font-bold text-slate-900 dark:text-white">Persoonlijk Budget incl. categorieën 2026</h2>
+                            <p id="finance-sync-status" class="text-xs text-slate-500 dark:text-slate-400">Preview geladen op basis van november 2026 (koppel live voor actuele sync)</p>
+                        </div>
+                    </div>
+                    <div class="flex items-center gap-2">
+                        <select id="finance-month-preview" onchange="switchFinancePreviewMonth(this.value)" class="px-3 py-2 rounded-xl text-xs font-semibold bg-slate-100 dark:bg-slate-800">
+                            <option value="nov">Preview: november 2026</option>
+                            <option value="okt">Preview: oktober 2026</option>
+                            <option value="sep">Preview: september 2026</option>
+                            <option value="aug">Preview: augustus 2026</option>
+                            <option value="jul">Preview: juli 2026</option>
+                            <option value="jun">Preview: juni 2026</option>
+                        </select>
+                        <button onclick="syncFinanceSheet()" class="px-3.5 py-2 rounded-xl text-xs font-semibold bg-emerald-600 hover:bg-emerald-700 text-white flex items-center gap-1.5">
+                            <i data-lucide="refresh-cw" class="w-3.5 h-3.5"></i> Sync Sheet
+                        </button>
+                    </div>
+                </div>
+
+                <form onsubmit="saveFinanceConfig(event)" class="grid grid-cols-1 md:grid-cols-12 gap-3">
+                    <div class="md:col-span-6">
+                        <label class="block text-[11px] font-semibold text-slate-500 dark:text-slate-400 mb-1">Google Spreadsheet URL of ID</label>
+                        <input type="text" id="finance-sheet-input" class="w-full px-3 py-2 text-xs rounded-xl bg-slate-100 dark:bg-slate-800">
+                    </div>
+                    <div class="md:col-span-3">
+                        <label class="block text-[11px] font-semibold text-slate-500 dark:text-slate-400 mb-1">Tabbladnaam</label>
+                        <input type="text" id="finance-tab-input" class="w-full px-3 py-2 text-xs rounded-xl bg-slate-100 dark:bg-slate-800">
+                    </div>
+                    <div class="md:col-span-3 flex items-end gap-2">
+                        <select id="finance-mode-select" class="flex-1 px-2.5 py-2 text-xs rounded-xl bg-slate-100 dark:bg-slate-800">
+                            <option value="csv">Publieke CSV</option>
+                            <option value="oauth">Sheets API (OAuth)</option>
+                        </select>
+                        <button type="submit" class="px-3.5 py-2 rounded-xl text-xs font-semibold bg-slate-900 dark:bg-white text-white dark:text-slate-900">Opslaan</button>
+                    </div>
+                </form>
+            </div>
+
+            <div class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4">
+                <div class="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200/80 dark:border-slate-800 shadow-sm p-5">
+                    <div class="text-xs font-semibold text-slate-500 dark:text-slate-400">Inkomen totaal</div>
+                    <div id="fin-income" class="text-2xl font-bold text-emerald-600 dark:text-emerald-400 mt-1">€ 0,00</div>
+                </div>
+                <div class="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200/80 dark:border-slate-800 shadow-sm p-5">
+                    <div class="text-xs font-semibold text-slate-500 dark:text-slate-400">Vaste uitgaven (incl. Peaks)</div>
+                    <div id="fin-fixed" class="text-2xl font-bold text-slate-900 dark:text-white mt-1">€ 0,00</div>
+                </div>
+                <div class="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200/80 dark:border-slate-800 shadow-sm p-5">
+                    <div class="text-xs font-semibold text-slate-500 dark:text-slate-400">Variabele uitgaven</div>
+                    <div id="fin-variable" class="text-2xl font-bold text-rose-600 dark:text-rose-400 mt-1">€ 0,00</div>
+                </div>
+                <div class="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200/80 dark:border-slate-800 shadow-sm p-5">
+                    <div class="text-xs font-semibold text-slate-500 dark:text-slate-400">Om opzij te zetten</div>
+                    <div id="fin-balance" class="text-2xl font-bold text-slate-900 dark:text-white mt-1">€ 0,00</div>
+                </div>
+            </div>
+
+            <div class="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200/80 dark:border-slate-800 shadow-sm p-5 space-y-4">
+                <form onsubmit="addFinanceRow(event)" class="grid grid-cols-1 sm:grid-cols-5 gap-2">
+                    <input type="date" id="fin-date" required class="px-3 py-2 text-xs rounded-xl bg-slate-100 dark:bg-slate-800">
+                    <input type="text" id="fin-desc" required placeholder="Omschrijving..." class="px-3 py-2 text-xs rounded-xl bg-slate-100 dark:bg-slate-800">
+                    <input type="text" id="fin-cat" placeholder="Categorie (bijv. Boodschappen)" class="px-3 py-2 text-xs rounded-xl bg-slate-100 dark:bg-slate-800">
+                    <input type="number" step="0.01" id="fin-amount" required placeholder="Bedrag (-84.50 of 3778.33)" class="px-3 py-2 text-xs rounded-xl bg-slate-100 dark:bg-slate-800">
+                    <button type="submit" class="px-3 py-2 rounded-xl bg-emerald-600 text-white text-xs font-semibold">+ Post toevoegen</button>
+                </form>
+
+                <div class="overflow-x-auto">
+                    <table class="w-full text-left border-collapse min-w-[600px]">
+                        <thead>
+                            <tr class="border-b border-slate-200 dark:border-slate-800 text-xs text-slate-500 dark:text-slate-400">
+                                <th class="py-2.5 pr-3">Datum</th>
+                                <th class="py-2.5 px-3">Omschrijving</th>
+                                <th class="py-2.5 px-3">Categorie</th>
+                                <th class="py-2.5 px-3 text-right">Bedrag</th>
+                                <th class="py-2.5 pl-3 w-10"></th>
+                            </tr>
+                        </thead>
+                        <tbody id="finance-table-body" class="divide-y divide-slate-100 dark:divide-slate-800/70 text-xs sm:text-sm"></tbody>
+                    </table>
+                </div>
+            </div>
+        </section>
+    </main>
+
+    <!-- MODAL GOOGLE ACCOUNTS -->
+    <div id="google-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-950/60 backdrop-blur-sm p-4">
+        <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl max-w-2xl w-full max-h-[90vh] overflow-y-auto shadow-2xl p-6 space-y-5">
+            <div class="flex items-start justify-between gap-4 border-b border-slate-200 dark:border-slate-800 pb-4">
+                <div>
+                    <h3 class="text-lg font-bold text-slate-900 dark:text-white">Google Accounts Instellen & Koppelen</h3>
+                    <p class="text-xs text-slate-500 dark:text-slate-400 mt-0.5">Personaliseer je twee accounts of koppel live via OAuth 2.0.</p>
+                </div>
+                <button onclick="closeGoogleModal()" class="p-1.5 rounded-xl text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800"><i data-lucide="x" class="w-5 h-5"></i></button>
+            </div>
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                <div class="p-3.5 rounded-xl bg-blue-50/60 dark:bg-blue-950/30 border border-blue-200/70 dark:border-blue-900/60 space-y-2">
+                    <div class="flex items-center justify-between"><span class="text-xs font-bold text-blue-700 dark:text-blue-300">Account 1 (Blauw)</span><span id="modal-status-acc1" class="text-[11px] text-slate-500">Lokale modus</span></div>
+                    <input type="text" id="input-name-acc1" class="w-full px-3 py-1.5 text-xs rounded-lg bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700">
+                    <input type="email" id="input-email-acc1" class="w-full px-3 py-1.5 text-xs rounded-lg bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700">
+                    <button type="button" onclick="connectRealGoogleAccount('acc1')" class="w-full py-1.5 px-3 rounded-lg bg-blue-600 text-white text-xs font-semibold">Autoriseer Account 1</button>
+                </div>
+                <div class="p-3.5 rounded-xl bg-emerald-50/60 dark:bg-emerald-950/30 border border-emerald-200/70 dark:border-emerald-900/60 space-y-2">
+                    <div class="flex items-center justify-between"><span class="text-xs font-bold text-emerald-700 dark:text-emerald-300">Account 2 (Groen)</span><span id="modal-status-acc2" class="text-[11px] text-slate-500">Lokale modus</span></div>
+                    <input type="text" id="input-name-acc2" class="w-full px-3 py-1.5 text-xs rounded-lg bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700">
+                    <input type="email" id="input-email-acc2" class="w-full px-3 py-1.5 text-xs rounded-lg bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700">
+                    <button type="button" onclick="connectRealGoogleAccount('acc2')" class="w-full py-1.5 px-3 rounded-lg bg-emerald-600 text-white text-xs font-semibold">Autoriseer Account 2</button>
+                </div>
+            </div>
+            <div>
+                <label class="block text-xs font-bold mb-1">Google Cloud OAuth 2.0 Client ID</label>
+                <input type="text" id="input-google-client-id" placeholder="...apps.googleusercontent.com" class="w-full px-3 py-2 text-xs font-mono rounded-lg bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700">
+            </div>
+            <div class="flex items-center justify-between pt-2 border-t border-slate-200 dark:border-slate-800">
+                <button type="button" onclick="resetDemoData()" class="text-xs text-rose-500 font-medium">Herstel voorbeelddata uit sheet</button>
+                <div class="flex items-center gap-2">
+                    <button type="button" onclick="closeGoogleModal()" class="px-4 py-2 rounded-xl text-xs bg-slate-100 dark:bg-slate-800">Sluiten</button>
+                    <button type="button" onclick="saveAccountSettings()" class="px-4 py-2 rounded-xl text-xs font-semibold bg-slate-900 dark:bg-white text-white dark:text-slate-900">Opslaan</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        const STORAGE_KEY = 'mijn_overzicht_dashboard_v3';
+        const SHEET_ID = '1ATrcS9mc92jyDVERX0hCLvn43T2lnlTnyKzItiX2bTs';
+
+        const SHEET_PREVIEWS = {
+            nov: {
+                tab: 'november',
+                label: 'november 2026',
+                incomeTotal: 4079.33,
+                fixedTotal: 2156.06,
+                variableTotal: 1382.34,
+                net: 540.93,
+                rows: [
+                    { id: 'n1', date: '2026-11-25', description: 'Netto salaris', category: 'Inkomen', amount: 3778.33, kind: 'income' },
+                    { id: 'n2', date: '2026-11-12', description: 'Overige inkomsten', category: 'Inkomen', amount: 301.00, kind: 'income' },
+                    { id: 'n3', date: '2026-11-01', description: 'Hypotheek', category: 'Vaste uitgaven', amount: -1052.53, kind: 'fixed' },
+                    { id: 'n4', date: '2026-11-02', description: 'Peaks (beleggen)', category: 'Vaste uitgaven', amount: -251.99, kind: 'fixed' },
+                    { id: 'n5', date: '2026-11-03', description: 'Zorgverzekering', category: 'Vaste uitgaven', amount: -188.84, kind: 'fixed' },
+                    { id: 'n6', date: '2026-11-04', description: 'Studieschuld', category: 'Vaste uitgaven', amount: -139.37, kind: 'fixed' },
+                    { id: 'n7', date: '2026-11-05', description: 'Energierekening', category: 'Vaste uitgaven', amount: -125.50, kind: 'fixed' },
+                    { id: 'n8', date: '2026-11-18', description: 'Boodschappen', category: 'Variabel', amount: -351.23, kind: 'variable' },
+                    { id: 'n9', date: '2026-11-16', description: 'Benzine', category: 'Variabel', amount: -238.74, kind: 'variable' },
+                    { id: 'n10', date: '2026-11-14', description: 'Festivals', category: 'Variabel', amount: -223.58, kind: 'variable' },
+                    { id: 'n11', date: '2026-11-19', description: 'Kleding', category: 'Variabel', amount: -140.90, kind: 'variable' },
+                    { id: 'n12', date: '2026-11-20', description: 'Huishouden', category: 'Variabel', amount: -135.85, kind: 'variable' },
+                    { id: 'n13', date: '2026-11-22', description: 'Gaming', category: 'Variabel', amount: -99.99, kind: 'variable' },
+                    { id: 'n14', date: '2026-11-23', description: 'Horeca', category: 'Variabel', amount: -92.80, kind: 'variable' },
+                    { id: 'n15', date: '2026-11-24', description: 'Zuipen', category: 'Variabel', amount: -75.97, kind: 'variable' }
+                ]
+            },
+            okt: {
+                tab: 'oktober', label: 'oktober 2026', incomeTotal: 3931.77, fixedTotal: 2156.81, variableTotal: 2583.55, net: -808.59,
+                rows: [
+                    { id: 'o1', date: '2026-10-25', description: 'Netto salaris', category: 'Inkomen', amount: 3727.77, kind: 'income' },
+                    { id: 'o2', date: '2026-10-10', description: 'Overige inkomsten', category: 'Inkomen', amount: 204.00, kind: 'income' },
+                    { id: 'o3', date: '2026-10-15', description: 'Auto onderhoud', category: 'Variabel', amount: -1180.00, kind: 'variable' },
+                    { id: 'o4', date: '2026-10-01', description: 'Hypotheek', category: 'Vaste uitgaven', amount: -1052.53, kind: 'fixed' },
+                    { id: 'o5', date: '2026-10-18', description: 'Boodschappen', category: 'Variabel', amount: -412.77, kind: 'variable' }
+                ]
+            },
+            sep: {
+                tab: 'september', label: 'september 2026', incomeTotal: 3910.85, fixedTotal: 2209.00, variableTotal: 1759.20, net: -57.35,
+                rows: [
+                    { id: 's1', date: '2026-09-25', description: 'Netto salaris', category: 'Inkomen', amount: 3706.85, kind: 'income' },
+                    { id: 's2', date: '2026-09-12', description: 'Vakantie/reis', category: 'Variabel', amount: -734.31, kind: 'variable' },
+                    { id: 's3', date: '2026-09-19', description: 'Boodschappen', category: 'Variabel', amount: -293.07, kind: 'variable' }
+                ]
+            },
+            aug: {
+                tab: 'augustus', label: 'augustus 2026', incomeTotal: 3901.23, fixedTotal: 2347.19, variableTotal: 1474.94, net: 79.10,
+                rows: [
+                    { id: 'a1', date: '2026-08-25', description: 'Netto salaris', category: 'Inkomen', amount: 3697.23, kind: 'income' },
+                    { id: 'a2', date: '2026-08-18', description: 'Benzine', category: 'Variabel', amount: -379.34, kind: 'variable' },
+                    { id: 'a3', date: '2026-08-21', description: 'Zuipen', category: 'Variabel', amount: -307.60, kind: 'variable' }
+                ]
+            },
+            jul: {
+                tab: 'juli', label: 'juli 2026', incomeTotal: 3936.23, fixedTotal: 2389.45, variableTotal: 4253.81, net: -2707.03,
+                rows: [
+                    { id: 'j1', date: '2026-07-25', description: 'Netto salaris', category: 'Inkomen', amount: 3697.23, kind: 'income' },
+                    { id: 'j2', date: '2026-07-15', description: 'Vakantie/reis', category: 'Variabel', amount: -1721.98, kind: 'variable' },
+                    { id: 'j3', date: '2026-07-20', description: 'Festivals', category: 'Variabel', amount: -1053.96, kind: 'variable' }
+                ]
+            },
+            jun: {
+                tab: 'juni', label: 'juni 2026', incomeTotal: 6557.49, fixedTotal: 2509.41, variableTotal: 2209.35, net: 1838.73,
+                rows: [
+                    { id: 'ju1', date: '2026-06-25', description: 'Netto salaris', category: 'Inkomen', amount: 3817.99, kind: 'income' },
+                    { id: 'ju2', date: '2026-06-20', description: 'Netto vakantiegeld', category: 'Inkomen', amount: 2267.10, kind: 'income' },
+                    { id: 'ju3', date: '2026-06-14', description: 'Vakantie/reis', category: 'Variabel', amount: -549.21, kind: 'variable' }
+                ]
+            }
+        };
+
+        function getOffsetDateStr(offsetDays = 0) {
+            const d = new Date();
+            d.setDate(d.getDate() + offsetDays);
+            return d.toISOString().split('T')[0];
+        }
+
+        function getOffsetDateTimeStr(offsetDays = 0, hours = 17, minutes = 0) {
+            const d = new Date();
+            d.setDate(d.getDate() + offsetDays);
+            d.setHours(hours, minutes, 0, 0);
+            const pad = n => String(n).padStart(2, '0');
+            return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}T${pad(d.getHours())}:${pad(d.getMinutes())}`;
+        }
+
+        function getCurrentWeekDates() {
+            const now = new Date();
+            const day = now.getDay();
+            const diffToMonday = day === 0 ? -6 : 1 - day;
+            const monday = new Date(now);
+            monday.setDate(now.getDate() + diffToMonday);
+            const dayNames = ['Ma', 'Di', 'Wo', 'Do', 'Vr', 'Za', 'Zo'];
+            return Array.from({ length: 7 }, (_, i) => {
+                const d = new Date(monday);
+                d.setDate(monday.getDate() + i);
+                const iso = d.toISOString().split('T')[0];
+                return { label: dayNames[i], dayNum: d.getDate(), iso, isToday: iso === getOffsetDateStr(0) };
+            });
+        }
+
+        function createDefaultState() {
+            const today = getOffsetDateStr(0);
+            const yesterday = getOffsetDateStr(-1);
+            const twoDaysAgo = getOffsetDateStr(-2);
+            const nov = SHEET_PREVIEWS.nov;
+
+            return {
+                theme: 'light',
+                activeTab: 'dashboard',
+                activeFilter: 'all',
+                showHandledMails: false,
+                calendarYear: new Date().getFullYear(),
+                calendarMonth: new Date().getMonth(),
+                selectedCalendarDate: today,
+                weatherLocation: { name: 'Almelo', lat: 52.3567, lon: 6.6625 },
+                googleConfig: {
+                    clientId: '',
+                    acc1: { name: 'Persoonlijk', email: 'persoonlijk@gmail.com' },
+                    acc2: { name: 'Werk', email: 'werk@organisatie.nl' }
+                },
+                financeConfig: {
+                    sheetIdOrUrl: `https://docs.google.com/spreadsheets/d/${SHEET_ID}/edit#gid=915062467`,
+                    tabName: nov.tab,
+                    mode: 'csv',
+                    previewMonthKey: 'nov',
+                    lastSynced: null
+                },
+                financeRows: nov.rows.map(r => ({ ...r })),
+                agenda: [
+                    { id: 'ag1', title: 'Daily Stand-up & Sprint Planning', date: today, time: '09:30', location: 'Google Meet', account: 'acc2' },
+                    { id: 'ag2', title: 'Tandarts controle', date: today, time: '11:15', location: 'Praktijk Centrum', account: 'acc1' },
+                    { id: 'ag3', title: 'Projectvoortgang bespreken met klant', date: today, time: '14:30', location: 'Kantoor / Teams', account: 'acc2' },
+                    { id: 'ag4', title: 'Gym of hardlopen', date: today, time: '19:00', location: 'Sportcentrum', account: 'acc1' }
+                ],
+                mails: [
+                    { id: 'm1', sender: 'Sanne de Vries (HR)', subject: 'Bevestiging verlofaanvraag', time: '08:42', snippet: 'Goedgekeurd in het systeem.', account: 'acc2', handled: false },
+                    { id: 'm2', sender: 'Peaks / Beleggen', subject: 'Maandoverzicht november beschikbaar', time: '08:15', snippet: 'Inleg verwerkt in je overzicht.', account: 'acc1', handled: false }
+                ],
+                tasks: [
+                    { id: 't1', text: 'Presentatieslides voor klantgesprek afronden', account: 'acc2', deadline: getOffsetDateStr(1), done: false },
+                    { id: 't2', text: 'Boodschappen halen (budget november)', account: 'acc1', deadline: today, done: false },
+                    { id: 't3', text: 'Urenregistratie bijwerken', account: 'acc2', deadline: getOffsetDateStr(3), done: false }
+                ],
+                deadlines: [
+                    { id: 'dl1', title: 'Oplevering Fase 1 Rapportage', datetime: getOffsetDateTimeStr(0, 17, 0), account: 'acc2', done: false },
+                    { id: 'dl2', title: 'Administratie & bonnetjes verwerken', datetime: getOffsetDateTimeStr(2, 23, 59), account: 'acc1', done: false }
+                ],
+                habits: [
+                    { id: 'h1', emoji: '💧', name: '2 Liter water drinken', history: { [twoDaysAgo]: true, [yesterday]: true, [today]: true } },
+                    { id: 'h2', emoji: '🚶', name: '30 min wandelen', history: { [yesterday]: true, [today]: true } },
+                    { id: 'h3', emoji: '📧', name: '100 mails opruimen', history: { [twoDaysAgo]: true } },
+                    { id: 'h4', emoji: '💊', name: 'Supplementen innemen', history: { [yesterday]: true, [today]: true } },
+                    { id: 'h5', emoji: '🏃', name: 'Gym of hardlopen', history: { [twoDaysAgo]: true, [today]: true } },
+                    { id: 'h6', emoji: '✨', name: 'Skincare routine', history: { [yesterday]: true, [today]: true } }
+                ]
+            };
+        }
+
+        let state = loadState();
+        const googleAccessTokens = { acc1: null, acc2: null };
+
+        function loadState() {
+            try {
+                const raw = localStorage.getItem(STORAGE_KEY);
+                if (!raw) return createDefaultState();
+                const parsed = JSON.parse(raw);
+                const def = createDefaultState();
+                return { ...def, ...parsed, googleConfig: { ...def.googleConfig, ...(parsed.googleConfig || {}) }, financeConfig: { ...def.financeConfig, ...(parsed.financeConfig || {}) } };
+            } catch { return createDefaultState(); }
+        }
+        function saveState() { localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); }
+        function escapeHtml(str) { const d = document.createElement('div'); d.textContent = str || ''; return d.innerHTML; }
+        function formatEuro(n) { return new Intl.NumberFormat('nl-NL', { style: 'currency', currency: 'EUR' }).format(Number(n) || 0); }
+        function showToast(msg, type = 'info') {
+            const c = document.getElementById('toast-container');
+            const el = document.createElement('div');
+            const cls = type === 'success' ? 'bg-emerald-600 text-white' : type === 'error' ? 'bg-rose-600 text-white' : 'bg-slate-900 text-white dark:bg-white dark:text-slate-900';
+            el.className = `pointer-events-auto px-4 py-2.5 rounded-xl shadow-lg text-xs font-semibold ${cls}`;
+            el.textContent = msg;
+            c.appendChild(el);
+            setTimeout(() => { el.style.opacity = '0'; setTimeout(() => el.remove(), 300); }, 3200);
+        }
+
+        function setActiveTab(tab) {
+            state.activeTab = tab; saveState();
+            document.getElementById('view-dashboard').classList.toggle('hidden', tab !== 'dashboard');
+            document.getElementById('view-agenda').classList.toggle('hidden', tab !== 'agenda');
+            document.getElementById('view-finance').classList.toggle('hidden', tab !== 'finance');
+            const active = 'px-3.5 py-1.5 rounded-xl text-xs sm:text-sm font-semibold flex items-center gap-2 bg-slate-900 text-white dark:bg-white dark:text-slate-900';
+            const inactive = 'px-3.5 py-1.5 rounded-xl text-xs sm:text-sm font-medium flex items-center gap-2 text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800';
+            ['dashboard', 'agenda', 'finance'].forEach(t => document.getElementById('tab-' + t).className = tab === t ? active : inactive);
+            if (tab === 'agenda') renderMonthCalendar();
+            if (tab === 'finance') renderFinance();
+            lucide.createIcons();
+        }
+
+        function applyTheme() { document.documentElement.classList.toggle('dark', state.theme === 'dark'); }
+        function toggleTheme() { state.theme = state.theme === 'dark' ? 'light' : 'dark'; applyTheme(); saveState(); }
+        function updateClock() {
+            const now = new Date();
+            const d = now.toLocaleDateString('nl-NL', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' });
+            const t = now.toLocaleTimeString('nl-NL', { hour: '2-digit', minute: '2-digit' });
+            document.getElementById('live-clock').textContent = d.charAt(0).toUpperCase() + d.slice(1) + ' • ' + t;
+        }
+        function toggleForm(id) { document.getElementById(id).classList.toggle('hidden'); }
+        function setAccountFilter(f) { state.activeFilter = f; saveState(); renderAll(); }
+        function matchesFilter(acc) { return state.activeFilter === 'all' || state.activeFilter === acc; }
+        function getAccountBadge(acc) {
+            const is1 = acc === 'acc1';
+            const name = is1 ? state.googleConfig.acc1.name : state.googleConfig.acc2.name;
+            const cls = is1 ? 'bg-blue-100 text-blue-700 dark:bg-blue-950/80 dark:text-blue-300' : 'bg-emerald-100 text-emerald-700 dark:bg-emerald-950/80 dark:text-emerald-300';
+            return `<span class="inline-flex items-center text-[10px] font-semibold px-2 py-0.5 rounded-full ${cls}">${escapeHtml(name)}</span>`;
+        }
+
+        function renderFilterButtons() {
+            document.getElementById('nav-label-acc1').textContent = state.googleConfig.acc1.name;
+            document.getElementById('nav-label-acc2').textContent = state.googleConfig.acc2.name;
+            const active = 'px-3.5 py-1.5 rounded-lg text-xs sm:text-sm font-semibold whitespace-nowrap bg-white dark:bg-slate-700 text-slate-900 dark:text-white shadow-sm flex items-center gap-1.5';
+            const inactive = 'px-3.5 py-1.5 rounded-lg text-xs sm:text-sm font-medium whitespace-nowrap text-slate-600 dark:text-slate-300 flex items-center gap-1.5';
+            document.getElementById('filter-all').className = state.activeFilter === 'all' ? active : inactive;
+            document.getElementById('filter-acc1').className = state.activeFilter === 'acc1' ? active : inactive;
+            document.getElementById('filter-acc2').className = state.activeFilter === 'acc2' ? active : inactive;
+        }
+
+        // Weer
+        function getWeatherInfoFromWMO(code) {
+            if (code === 0) return { icon: '☀️', desc: 'Onbewolkt' };
+            if (code <= 2) return { icon: '⛅', desc: 'Half bewolkt' };
+            if (code === 3) return { icon: '☁️', desc: 'Bewolkt' };
+            if ([51, 53, 55, 61, 63, 65, 80, 81, 82].includes(code)) return { icon: '🌧️', desc: 'Regen' };
+            return { icon: '🌦️', desc: 'Wisselvallig' };
+        }
+        async function searchWeatherCity(e) {
+            e.preventDefault();
+            const q = document.getElementById('weather-city-input').value.trim();
+            if (!q) return;
+            const res = await fetch(`https://geocoding-api.open-meteo.com/v1/search?name=${encodeURIComponent(q)}&count=1&language=nl&format=json`);
+            const data = await res.json();
+            if (!data.results?.length) return showToast('Plaats niet gevonden.', 'error');
+            state.weatherLocation = { name: data.results[0].name, lat: data.results[0].latitude, lon: data.results[0].longitude };
+            saveState(); fetchWeatherData();
+        }
+        async function fetchWeatherData() {
+            const { name, lat, lon } = state.weatherLocation;
+            document.getElementById('weather-city-badge').textContent = name;
+            try {
+                const res = await fetch(`https://api.open-meteo.com/v1/forecast?latitude=${lat}&longitude=${lon}&current=temperature_2m,apparent_temperature,precipitation,weather_code,wind_speed_10m&hourly=temperature_2m,precipitation_probability,precipitation,weather_code&timezone=auto&forecast_days=2`);
+                const data = await res.json();
+                const cur = data.current;
+                const wmo = getWeatherInfoFromWMO(cur.weather_code);
+                document.getElementById('wc-icon').textContent = wmo.icon;
+                document.getElementById('wc-temp').textContent = `${Math.round(cur.temperature_2m)}°C`;
+                document.getElementById('wc-desc').textContent = wmo.desc;
+                document.getElementById('wc-apparent').textContent = `${Math.round(cur.apparent_temperature)}°C`;
+                document.getElementById('wc-precip').textContent = `${cur.precipitation.toFixed(1)} mm`;
+                document.getElementById('wc-wind').textContent = `${Math.round(cur.wind_speed_10m)} km/u`;
+                const nowMs = Date.now();
+                let start = data.hourly.time.findIndex(t => new Date(t).getTime() >= nowMs - 3500000);
+                if (start < 0) start = 0;
+                let html = '';
+                for (let i = start; i < Math.min(start + 20, data.hourly.time.length); i++) {
+                    const t = new Date(data.hourly.time[i]);
+                    const mm = data.hourly.precipitation[i] ?? 0;
+                    const prob = data.hourly.precipitation_probability[i] ?? 0;
+                    const h = mm > 0 ? Math.min(100, Math.max(16, (mm / 3.5) * 100)) : 4;
+                    html += `<div class="flex-shrink-0 w-[68px] p-2.5 rounded-xl border bg-slate-50/70 dark:bg-slate-800/50 border-slate-200/70 dark:border-slate-700/60 flex flex-col items-center text-center">
+                        <span class="text-[11px] font-semibold text-slate-500">${i === start ? 'Nu' : t.toLocaleTimeString('nl-NL', { hour: '2-digit', minute: '2-digit' })}</span>
+                        <span class="text-xl my-1">${getWeatherInfoFromWMO(data.hourly.weather_code[i]).icon}</span>
+                        <span class="text-xs font-bold">${Math.round(data.hourly.temperature_2m[i])}°</span>
+                        <span class="text-[10px] text-sky-600 mt-1">${prob}%</span>
+                        <div class="w-4 h-7 bg-slate-200/60 dark:bg-slate-700/40 rounded-md flex items-end overflow-hidden my-1"><div class="w-full ${mm > 0 ? 'bg-sky-500' : 'bg-slate-300'}" style="height:${h}%"></div></div>
+                        <span class="text-[10px] text-slate-500">${mm.toFixed(1)}mm</span>
+                    </div>`;
+                }
+                document.getElementById('weather-hourly-scroll').innerHTML = html;
+            } catch { document.getElementById('weather-hourly-scroll').innerHTML = `<div class="text-xs text-rose-500 py-4">Weer tijdelijk niet beschikbaar.</div>`; }
+        }
+
+        // Deadlines, Agenda, Mails, Tasks, Habits (met behoud van alle bestaande acties)
+        function renderDeadlines() {
+            const list = state.deadlines.filter(d => matchesFilter(d.account)).sort((a, b) => (a.done !== b.done ? (a.done ? 1 : -1) : new Date(a.datetime) - new Date(b.datetime)));
+            document.getElementById('deadlines-list').innerHTML = list.map(dl => `
+                <div class="group flex items-center justify-between gap-2 p-3 rounded-xl border bg-slate-50 dark:bg-slate-800/60 border-slate-200/70 dark:border-slate-700/60 ${dl.done ? 'opacity-60' : ''}">
+                    <div class="flex items-center gap-2.5 min-w-0">
+                        <input type="checkbox" ${dl.done ? 'checked' : ''} onchange="toggleDeadline('${dl.id}')" class="w-4 h-4 rounded">
+                        <div class="min-w-0">
+                            <div class="text-xs font-semibold truncate ${dl.done ? 'line-through' : ''}">${escapeHtml(dl.title)}</div>
+                            <div class="flex items-center gap-1.5 mt-0.5">${getAccountBadge(dl.account)}<span class="text-[11px] text-slate-500">${dl.datetime.replace('T', ' ')}</span></div>
+                        </div>
+                    </div>
+                    <button onclick="deleteDeadline('${dl.id}')" class="opacity-0 group-hover:opacity-100 text-slate-400 hover:text-rose-500"><i data-lucide="trash-2" class="w-3.5 h-3.5"></i></button>
+                </div>`).join('');
+            lucide.createIcons();
+        }
+        function addDeadline(e) { e.preventDefault(); state.deadlines.push({ id: 'dl_' + Date.now(), title: document.getElementById('dl-title').value.trim(), datetime: document.getElementById('dl-date').value, account: document.getElementById('dl-account').value, done: false }); saveState(); toggleForm('deadline-form'); renderDeadlines(); }
+        function toggleDeadline(id) { const x = state.deadlines.find(d => d.id === id); if (x) { x.done = !x.done; saveState(); renderDeadlines(); } }
+        function deleteDeadline(id) { state.deadlines = state.deadlines.filter(d => d.id !== id); saveState(); renderDeadlines(); }
+
+        function renderAgenda() {
+            const list = state.agenda.filter(a => matchesFilter(a.account)).sort((a, b) => (a.date + a.time).localeCompare(b.date + b.time));
+            document.getElementById('agenda-list').innerHTML = list.map(a => `
+                <div class="group flex items-start justify-between gap-2 p-3 rounded-xl border bg-slate-50 dark:bg-slate-800/60 border-slate-200/70 dark:border-slate-700/60">
+                    <div>
+                        <div class="text-xs font-bold">${escapeHtml(a.time)} • <span class="text-slate-500">${escapeHtml(a.date)}</span></div>
+                        <div class="text-xs font-semibold mt-0.5">${escapeHtml(a.title)}</div>
+                        <div class="mt-1">${getAccountBadge(a.account)}</div>
+                    </div>
+                    <button onclick="deleteAgendaItem('${a.id}')" class="opacity-0 group-hover:opacity-100 text-slate-400 hover:text-rose-500"><i data-lucide="x" class="w-3.5 h-3.5"></i></button>
+                </div>`).join('');
+            lucide.createIcons();
+        }
+        function addAgendaItem(e) { e.preventDefault(); state.agenda.push({ id: 'ag_' + Date.now(), title: document.getElementById('ag-title').value.trim(), date: document.getElementById('ag-date').value, time: document.getElementById('ag-time').value, location: document.getElementById('ag-loc').value.trim(), account: document.getElementById('ag-account').value }); saveState(); toggleForm('agenda-form'); renderAgenda(); }
+        function deleteAgendaItem(id) { state.agenda = state.agenda.filter(a => a.id !== id); saveState(); renderAgenda(); }
+
+        function changeCalendarMonth(d) { const dt = new Date(state.calendarYear, state.calendarMonth + d, 1); state.calendarYear = dt.getFullYear(); state.calendarMonth = dt.getMonth(); saveState(); renderMonthCalendar(); }
+        function resetCalendarMonth() { const now = new Date(); state.calendarYear = now.getFullYear(); state.calendarMonth = now.getMonth(); state.selectedCalendarDate = getOffsetDateStr(0); saveState(); renderMonthCalendar(); }
+        function selectCalendarDate(iso) { state.selectedCalendarDate = iso; saveState(); renderMonthCalendar(); }
+        function addAgendaItemFromMonth(e) { e.preventDefault(); state.agenda.push({ id: 'ag_' + Date.now(), title: document.getElementById('month-ag-title').value.trim(), date: state.selectedCalendarDate, time: document.getElementById('month-ag-time').value, location: '', account: document.getElementById('month-ag-account').value }); document.getElementById('month-ag-title').value = ''; saveState(); renderAgenda(); renderMonthCalendar(); }
+        function renderMonthCalendar() {
+            const { calendarYear: y, calendarMonth: m, selectedCalendarDate: sel } = state;
+            document.getElementById('month-title').textContent = new Date(y, m, 1).toLocaleDateString('nl-NL', { month: 'long', year: 'numeric' });
+            const startOffset = (new Date(y, m, 1).getDay() + 6) % 7;
+            const days = new Date(y, m + 1, 0).getDate();
+            let html = Array.from({ length: startOffset }, () => `<div class="min-h-[92px] rounded-xl bg-slate-50/40 dark:bg-slate-800/20"></div>`).join('');
+            for (let d = 1; d <= days; d++) {
+                const iso = `${y}-${String(m + 1).padStart(2, '0')}-${String(d).padStart(2, '0')}`;
+                const evs = state.agenda.filter(a => a.date === iso && matchesFilter(a.account));
+                const dls = state.deadlines.filter(dl => dl.datetime.startsWith(iso) && matchesFilter(dl.account));
+                html += `<button type="button" onclick="selectCalendarDate('${iso}')" class="min-h-[92px] p-2 rounded-xl border text-left flex flex-col gap-1 ${iso === sel ? 'border-blue-500 bg-blue-50/60 dark:bg-blue-950/40' : 'border-slate-200/70 dark:border-slate-800 bg-slate-50/60 dark:bg-slate-800/40'}">
+                    <span class="text-xs font-bold">${d}</span>
+                    ${evs.slice(0, 2).map(e => `<div class="text-[10px] truncate px-1.5 py-0.5 rounded bg-blue-100 text-blue-800">${escapeHtml(e.time)} ${escapeHtml(e.title)}</div>`).join('')}
+                    ${dls.slice(0, 1).map(dl => `<div class="text-[10px] truncate px-1.5 py-0.5 rounded bg-rose-100 text-rose-800">⏳ ${escapeHtml(dl.title)}</div>`).join('')}
+                </button>`;
+            }
+            document.getElementById('month-calendar-grid').innerHTML = html;
+            document.getElementById('selected-day-title').textContent = `Overzicht voor ${sel}`;
+            const dayEvs = state.agenda.filter(a => a.date === sel && matchesFilter(a.account));
+            document.getElementById('selected-day-items').innerHTML = dayEvs.length ? dayEvs.map(e => `<div class="flex items-center justify-between p-3 rounded-xl bg-slate-50 dark:bg-slate-800/60 border border-slate-200/70 dark:border-slate-700/60"><span class="text-xs font-semibold">${escapeHtml(e.time)} — ${escapeHtml(e.title)}</span><button onclick="deleteAgendaItem('${e.id}')" class="text-xs text-rose-500">Verwijder</button></div>`).join('') : `<div class="text-xs text-slate-400">Geen afspraken op deze dag.</div>`;
+        }
+
+        function toggleShowHandledMails() { state.showHandledMails = !state.showHandledMails; renderMails(); }
+        function renderMails() {
+            const match = state.mails.filter(m => matchesFilter(m.account));
+            document.getElementById('unread-mail-count').textContent = match.filter(m => !m.handled).length;
+            const vis = match.filter(m => state.showHandledMails || !m.handled);
+            document.getElementById('mails-list').innerHTML = vis.map(m => `<div class="p-3 rounded-xl border bg-slate-50 dark:bg-slate-800/60 border-slate-200/70 dark:border-slate-700/60 ${m.handled ? 'opacity-60' : ''}">
+                <div class="flex justify-between text-xs font-bold"><span>${escapeHtml(m.sender)}</span><span class="text-[10px] text-slate-400">${escapeHtml(m.time)}</span></div>
+                <div class="text-xs mt-0.5">${escapeHtml(m.subject)}</div>
+                <div class="flex justify-between items-center mt-2">${getAccountBadge(m.account)}<button onclick="toggleMailHandled('${m.id}')" class="text-[11px] font-semibold text-indigo-600">${m.handled ? 'Heropen' : 'Afgehandeld'}</button></div>
+            </div>`).join('');
+        }
+        function toggleMailHandled(id) { const m = state.mails.find(x => x.id === id); if (m) { m.handled = !m.handled; saveState(); renderMails(); } }
+
+        function renderTasks() {
+            const list = state.tasks.filter(t => matchesFilter(t.account)).sort((a, b) => (a.done !== b.done ? (a.done ? 1 : -1) : (a.deadline || '9999').localeCompare(b.deadline || '9999')));
+            document.getElementById('tasks-counter-text').textContent = `${list.filter(t => !t.done).length} openstaande taken`;
+            document.getElementById('tasks-list').innerHTML = list.map(t => `<div class="group flex items-center justify-between gap-2 p-2.5 rounded-xl border bg-slate-50 dark:bg-slate-800/60 border-slate-200/70 dark:border-slate-700/60 ${t.done ? 'opacity-60' : ''}">
+                <label class="flex items-center gap-2 flex-1 min-w-0 cursor-pointer"><input type="checkbox" ${t.done ? 'checked' : ''} onchange="toggleTask('${t.id}')" class="w-4 h-4 rounded"><span class="text-xs font-medium truncate ${t.done ? 'line-through' : ''}">${escapeHtml(t.text)}</span></label>
+                <div class="flex items-center gap-1.5">${t.deadline ? `<span class="text-[10px] px-1.5 py-0.5 rounded bg-amber-100 text-amber-800">📅 ${escapeHtml(t.deadline)}</span>` : ''}${getAccountBadge(t.account)}<button onclick="deleteTask('${t.id}')" class="opacity-0 group-hover:opacity-100 text-slate-400 hover:text-rose-500"><i data-lucide="x" class="w-3.5 h-3.5"></i></button></div>
+            </div>`).join('');
+            lucide.createIcons();
+        }
+        function addTask(e) { e.preventDefault(); state.tasks.unshift({ id: 't_' + Date.now(), text: document.getElementById('new-task-input').value.trim(), account: document.getElementById('new-task-account').value, deadline: document.getElementById('new-task-deadline').value, done: false }); document.getElementById('new-task-input').value = ''; document.getElementById('new-task-deadline').value = ''; saveState(); renderTasks(); }
+        function toggleTask(id) { const t = state.tasks.find(x => x.id === id); if (t) { t.done = !t.done; saveState(); renderTasks(); } }
+        function deleteTask(id) { state.tasks = state.tasks.filter(t => t.id !== id); saveState(); renderTasks(); }
+        function clearCompletedTasks() { state.tasks = state.tasks.filter(t => !t.done); saveState(); renderTasks(); }
+
+        function renderHabits() {
+            const week = getCurrentWeekDates();
+            const today = getOffsetDateStr(0);
+            document.getElementById('habit-table-head').innerHTML = `<th class="py-2 pr-4">Gewoonte</th>${week.map(d => `<th class="py-2 px-2 text-center">${d.label} ${d.dayNum}</th>`).join('')}<th class="py-2 pl-3 text-center">Vandaag</th><th class="w-8"></th>`;
+            const doneToday = state.habits.filter(h => h.history?.[today]).length;
+            document.getElementById('habit-today-score').textContent = `${doneToday}/${state.habits.length}`;
+            document.getElementById('habit-progress-bar').style.width = `${state.habits.length ? Math.round(doneToday / state.habits.length * 100) : 0}%`;
+            document.getElementById('habit-table-body').innerHTML = state.habits.map(h => `<tr class="group"><td class="py-2.5 pr-4 font-semibold">${escapeHtml(h.emoji)} ${escapeHtml(h.name)}</td>${week.map(d => `<td class="py-2 px-2 text-center"><button onclick="toggleHabitDay('${h.id}','${d.iso}')" class="w-8 h-8 rounded-xl font-bold text-xs ${h.history?.[d.iso] ? 'bg-emerald-500 text-white' : 'bg-slate-100 dark:bg-slate-800 text-transparent'}">✓</button></td>`).join('')}<td class="text-center text-xs font-bold">${h.history?.[today] ? '✓' : '—'}</td><td><button onclick="deleteHabit('${h.id}')" class="opacity-0 group-hover:opacity-100 text-slate-400 hover:text-rose-500"><i data-lucide="trash-2" class="w-4 h-4"></i></button></td></tr>`).join('');
+            lucide.createIcons();
+        }
+        function toggleHabitDay(id, iso) { const h = state.habits.find(x => x.id === id); if (!h) return; h.history = h.history || {}; if (h.history[iso]) delete h.history[iso]; else h.history[iso] = true; saveState(); renderHabits(); }
+        function addHabit(e) { e.preventDefault(); state.habits.push({ id: 'h_' + Date.now(), emoji: document.getElementById('new-habit-emoji').value.trim() || '🎯', name: document.getElementById('new-habit-name').value.trim(), history: {} }); document.getElementById('new-habit-name').value = ''; saveState(); renderHabits(); }
+        function deleteHabit(id) { state.habits = state.habits.filter(h => h.id !== id); saveState(); renderHabits(); }
+
+        // Financiën
+        function switchFinancePreviewMonth(key) {
+            const p = SHEET_PREVIEWS[key];
+            if (!p) return;
+            state.financeConfig.previewMonthKey = key;
+            state.financeConfig.tabName = p.tab;
+            state.financeRows = p.rows.map(r => ({ ...r }));
+            saveState();
+            renderFinance();
+        }
+        function saveFinanceConfig(e) {
+            e.preventDefault();
+            state.financeConfig.sheetIdOrUrl = document.getElementById('finance-sheet-input').value.trim();
+            state.financeConfig.tabName = document.getElementById('finance-tab-input').value.trim() || 'november';
+            state.financeConfig.mode = document.getElementById('finance-mode-select').value;
+            saveState();
+            syncFinanceSheet();
+        }
+        async function syncFinanceSheet() {
+            const raw = state.financeConfig.sheetIdOrUrl || SHEET_ID;
+            const id = raw.match(/\/spreadsheets\/d\/([a-zA-Z0-9-_]+)/)?.[1] || raw;
+            const tab = state.financeConfig.tabName || 'november';
+            try {
+                const res = await fetch(`https://docs.google.com/spreadsheets/d/${encodeURIComponent(id)}/gviz/tq?tqx=out:csv&sheet=${encodeURIComponent(tab)}`);
+                if (!res.ok) throw new Error();
+                const csv = await res.text();
+                const lines = csv.split(/\r?\n/).filter(Boolean).slice(1);
+                const parsed = lines.map((line, i) => {
+                    const cols = line.split(',').map(c => c.replace(/^"|"$/g, '').trim());
+                    const amt = parseFloat((cols[1] || '0').replace(/[€\s]/g, '').replace(/\.(?=\d{3})/g, '').replace(',', '.'));
+                    return { id: 'csv_' + i, date: tab, description: cols[0] || 'Regel', category: 'Sheet', amount: Number.isFinite(amt) ? amt : 0 };
+                }).filter(r => r.amount !== 0);
+                if (parsed.length) {
+                    state.financeRows = parsed;
+                    state.financeConfig.lastSynced = new Date().toLocaleTimeString('nl-NL', { hour: '2-digit', minute: '2-digit' });
+                    saveState(); renderFinance(); showToast('Sheet geladen!', 'success');
+                }
+            } catch { showToast('Live CSV niet bereikbaar (privé-sheet); preview uit je document blijft actief.', 'info'); }
+        }
+        function addFinanceRow(e) {
+            e.preventDefault();
+            state.financeRows.unshift({ id: 'f_' + Date.now(), date: document.getElementById('fin-date').value, description: document.getElementById('fin-desc').value.trim(), category: document.getElementById('fin-cat').value.trim() || 'Overig', amount: parseFloat(document.getElementById('fin-amount').value) || 0, kind: 'variable' });
+            document.getElementById('fin-desc').value = ''; document.getElementById('fin-amount').value = '';
+            saveState(); renderFinance();
+        }
+        function deleteFinanceRow(id) { state.financeRows = state.financeRows.filter(r => r.id !== id); saveState(); renderFinance(); }
+        function renderFinance() {
+            document.getElementById('finance-sheet-input').value = state.financeConfig.sheetIdOrUrl || '';
+            document.getElementById('finance-tab-input').value = state.financeConfig.tabName || 'november';
+            document.getElementById('finance-mode-select').value = state.financeConfig.mode || 'csv';
+            const key = state.financeConfig.previewMonthKey || 'nov';
+            document.getElementById('finance-month-preview').value = key;
+            const p = SHEET_PREVIEWS[key];
+            const hasCustom = state.financeRows.some(r => r.id?.startsWith('f_') || r.id?.startsWith('csv_'));
+            const income = hasCustom ? state.financeRows.filter(r => r.amount > 0).reduce((s, r) => s + r.amount, 0) : (p?.incomeTotal ?? 0);
+            const fixed = hasCustom ? state.financeRows.filter(r => r.kind === 'fixed').reduce((s, r) => s + Math.abs(r.amount), 0) : (p?.fixedTotal ?? 0);
+            const variable = hasCustom ? state.financeRows.filter(r => r.amount < 0 && r.kind !== 'fixed').reduce((s, r) => s + Math.abs(r.amount), 0) : (p?.variableTotal ?? 0);
+            const net = hasCustom ? state.financeRows.reduce((s, r) => s + r.amount, 0) : (p?.net ?? (income - fixed - variable));
+
+            document.getElementById('fin-income').textContent = formatEuro(income);
+            document.getElementById('fin-fixed').textContent = formatEuro(fixed);
+            document.getElementById('fin-variable').textContent = formatEuro(variable);
+            document.getElementById('fin-balance').textContent = formatEuro(net);
+            document.getElementById('finance-sync-status').textContent = state.financeConfig.lastSynced
+                ? `Gesynchroniseerd om ${state.financeConfig.lastSynced} (${state.financeConfig.tabName})`
+                : `Preview op basis van ${p?.label || 'november 2026'} uit je Google Sheet`;
+
+            document.getElementById('finance-table-body').innerHTML = state.financeRows.map(r => `<tr class="hover:bg-slate-50/80 dark:hover:bg-slate-800/40">
+                <td class="py-2.5 pr-3 text-slate-500">${escapeHtml(r.date)}</td>
+                <td class="py-2.5 px-3 font-medium">${escapeHtml(r.description)}</td>
+                <td class="py-2.5 px-3"><span class="text-[11px] px-2 py-0.5 rounded-full bg-slate-100 dark:bg-slate-800">${escapeHtml(r.category)}</span></td>
+                <td class="py-2.5 px-3 text-right font-semibold ${r.amount >= 0 ? 'text-emerald-600' : 'text-rose-600'}">${formatEuro(r.amount)}</td>
+                <td class="py-2.5 pl-3 text-right"><button onclick="deleteFinanceRow('${r.id}')" class="text-slate-400 hover:text-rose-500"><i data-lucide="trash-2" class="w-4 h-4"></i></button></td>
+            </tr>`).join('');
+            lucide.createIcons();
+        }
+
+        function openGoogleModal() {
+            document.getElementById('input-name-acc1').value = state.googleConfig.acc1.name;
+            document.getElementById('input-email-acc1').value = state.googleConfig.acc1.email || '';
+            document.getElementById('input-name-acc2').value = state.googleConfig.acc2.name;
+            document.getElementById('input-email-acc2').value = state.googleConfig.acc2.email || '';
+            document.getElementById('input-google-client-id').value = state.googleConfig.clientId || '';
+            const m = document.getElementById('google-modal'); m.classList.remove('hidden'); m.classList.add('flex');
+        }
+        function closeGoogleModal() { const m = document.getElementById('google-modal'); m.classList.add('hidden'); m.classList.remove('flex'); }
+        function saveAccountSettings() {
+            state.googleConfig.acc1.name = document.getElementById('input-name-acc1').value.trim() || 'Persoonlijk';
+            state.googleConfig.acc1.email = document.getElementById('input-email-acc1').value.trim();
+            state.googleConfig.acc2.name = document.getElementById('input-name-acc2').value.trim() || 'Werk';
+            state.googleConfig.acc2.email = document.getElementById('input-email-acc2').value.trim();
+            state.googleConfig.clientId = document.getElementById('input-google-client-id').value.trim();
+            saveState(); renderAll(); closeGoogleModal(); showToast('Opgeslagen!', 'success');
+        }
+        function resetDemoData() { const t = state.theme; state = createDefaultState(); state.theme = t; saveState(); renderAll(); closeGoogleModal(); showToast('Voorbeelddata hersteld.', 'info'); }
+        function connectRealGoogleAccount(accKey) {
+            const clientId = document.getElementById('input-google-client-id').value.trim();
+            if (!clientId) return showToast('Vul eerst een OAuth Client ID in.', 'error');
+            if (!window.google?.accounts?.oauth2) return showToast('Google OAuth script niet geladen.', 'error');
+            const tc = google.accounts.oauth2.initTokenClient({
+                client_id: clientId,
+                scope: 'https://www.googleapis.com/auth/calendar.readonly https://www.googleapis.com/auth/gmail.readonly https://www.googleapis.com/auth/tasks.readonly https://www.googleapis.com/auth/spreadsheets.readonly',
+                prompt: 'select_account',
+                callback: async r => {
+                    if (r?.access_token) {
+                        googleAccessTokens[accKey] = r.access_token;
+                        document.getElementById(`modal-status-${accKey}`).textContent = 'Live verbonden ✓';
+                        document.getElementById(`status-dot-${accKey}`).classList.remove('hidden');
+                        document.getElementById('sync-btn').classList.remove('hidden');
+                        document.getElementById('sync-btn').classList.add('flex');
+                        showToast(`${state.googleConfig[accKey].name} gekoppeld!`, 'success');
+                    }
+                }
+            });
+            tc.requestAccessToken();
+        }
+        async function syncConnectedGoogleAccounts() { await syncFinanceSheet(); }
+
+        function renderAll() {
+            renderFilterButtons(); renderDeadlines(); renderAgenda(); renderMails(); renderTasks(); renderHabits(); renderFinance();
+            if (state.activeTab === 'agenda') renderMonthCalendar();
+        }
+
+        window.addEventListener('DOMContentLoaded', () => {
+            applyTheme(); updateClock(); setInterval(updateClock, 15000);
+            document.getElementById('fin-date').value = getOffsetDateStr(0);
+            setActiveTab(state.activeTab || 'dashboard');
+            renderAll(); fetchWeatherData(); lucide.createIcons();
+        });
+    </script>
+</body>
+</html>
