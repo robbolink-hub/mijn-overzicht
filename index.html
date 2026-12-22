@@ -4,61 +4,36 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Mijn Overzicht — Persoonlijk Dashboard</title>
-    <!-- Tailwind CSS -->
     <script src="https://cdn.tailwindcss.com"></script>
     <script>
         tailwind.config = {
             darkMode: 'class',
             theme: {
                 extend: {
-                    fontFamily: {
-                        sans: ['Inter', 'system-ui', 'sans-serif'],
-                    }
+                    fontFamily: { sans: ['Inter', 'system-ui', 'sans-serif'] }
                 }
             }
         }
     </script>
-    <!-- Google Fonts: Inter -->
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
-    <!-- Lucide Icons -->
     <script src="https://unpkg.com/lucide@latest"></script>
-    <!-- Google Identity Services voor optionele echte OAuth koppeling -->
     <script src="https://accounts.google.com/gsi/client" async defer></script>
-
     <style>
-        body {
-            font-family: 'Inter', sans-serif;
-        }
-        /* Subtiele custom scrollbar voor horizontale en verticale lijsten */
-        ::-webkit-scrollbar {
-            width: 6px;
-            height: 6px;
-        }
-        ::-webkit-scrollbar-track {
-            background: transparent;
-        }
-        ::-webkit-scrollbar-thumb {
-            background: rgba(148, 163, 184, 0.4);
-            border-radius: 9999px;
-        }
-        ::-webkit-scrollbar-thumb:hover {
-            background: rgba(148, 163, 184, 0.7);
-        }
-        .dark ::-webkit-scrollbar-thumb {
-            background: rgba(71, 85, 105, 0.6);
-        }
+        body { font-family: 'Inter', sans-serif; }
+        ::-webkit-scrollbar { width: 6px; height: 6px; }
+        ::-webkit-scrollbar-track { background: transparent; }
+        ::-webkit-scrollbar-thumb { background: rgba(148, 163, 184, 0.4); border-radius: 9999px; }
+        ::-webkit-scrollbar-thumb:hover { background: rgba(148, 163, 184, 0.7); }
+        .dark ::-webkit-scrollbar-thumb { background: rgba(71, 85, 105, 0.6); }
     </style>
 </head>
 <body class="bg-slate-50 text-slate-800 dark:bg-slate-950 dark:text-slate-100 min-h-screen transition-colors duration-200">
 
-    <!-- Toast Notificatie Container -->
     <div id="toast-container" class="fixed bottom-4 right-4 z-50 flex flex-col gap-2 max-w-sm w-full pointer-events-none px-4 sm:px-0"></div>
 
     <!-- Top Navigatie & Filterbalk -->
     <header class="sticky top-0 z-30 bg-white/85 dark:bg-slate-900/85 backdrop-blur-md border-b border-slate-200 dark:border-slate-800">
         <div class="max-w-[1600px] mx-auto px-4 sm:px-6 py-3 flex flex-col lg:flex-row lg:items-center lg:justify-between gap-3">
-            
-            <!-- Links: Titel & Live Klok -->
             <div class="flex items-center justify-between">
                 <div class="flex items-center gap-3">
                     <div class="w-10 h-10 rounded-xl bg-gradient-to-br from-blue-600 to-emerald-500 flex items-center justify-center text-white shadow-sm">
@@ -70,19 +45,21 @@
                     </div>
                 </div>
 
-                <!-- Mobiele Actieknoppen -->
                 <div class="flex items-center gap-2 lg:hidden">
-                    <button onclick="openGoogleModal()" class="p-2 rounded-xl bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-200 hover:bg-slate-200 dark:hover:bg-slate-700 transition" title="Google Accounts Koppelen">
+                    <button onclick="openSheetModal()" class="p-2 rounded-xl bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-200" title="Finance Sheet Koppelen">
+                        <i data-lucide="wallet" class="w-4 h-4"></i>
+                    </button>
+                    <button onclick="openGoogleModal()" class="p-2 rounded-xl bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-200" title="Google Accounts Koppelen">
                         <i data-lucide="link" class="w-4 h-4"></i>
                     </button>
-                    <button onclick="toggleTheme()" class="p-2 rounded-xl bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-200 hover:bg-slate-200 dark:hover:bg-slate-700 transition" title="Wissel Thema">
+                    <button onclick="toggleTheme()" class="p-2 rounded-xl bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-200" title="Wissel Thema">
                         <i data-lucide="moon" class="w-4 h-4 dark:hidden"></i>
                         <i data-lucide="sun" class="w-4 h-4 hidden dark:block text-amber-400"></i>
                     </button>
                 </div>
             </div>
 
-            <!-- Midden: Gecombineerde Account Filter -->
+            <!-- Account Filter -->
             <div class="flex items-center bg-slate-100 dark:bg-slate-800/90 p-1 rounded-xl self-start sm:self-auto overflow-x-auto max-w-full">
                 <button onclick="setAccountFilter('all')" id="filter-all" class="px-3.5 py-1.5 rounded-lg text-xs sm:text-sm font-semibold transition whitespace-nowrap bg-white dark:bg-slate-700 text-slate-900 dark:text-white shadow-sm">
                     Alle accounts
@@ -99,17 +76,20 @@
                 </button>
             </div>
 
-            <!-- Rechts: Desktop Knoppen -->
+            <!-- Desktop Knoppen -->
             <div class="hidden lg:flex items-center gap-2.5">
-                <button id="sync-btn" onclick="syncConnectedGoogleAccounts()" class="hidden items-center gap-1.5 px-3 py-2 rounded-xl text-xs font-semibold bg-blue-50 dark:bg-blue-950/60 text-blue-600 dark:text-blue-400 hover:bg-blue-100 dark:hover:bg-blue-900/60 transition border border-blue-200 dark:border-blue-800">
-                    <i data-lucide="refresh-cw" class="w-3.5 h-3.5"></i>
-                    Sync Nu
+                <button id="sync-btn" onclick="syncConnectedGoogleAccounts()" class="hidden items-center gap-1.5 px-3 py-2 rounded-xl text-xs font-semibold bg-blue-50 dark:bg-blue-950/60 text-blue-600 dark:text-blue-400 hover:bg-blue-100 transition border border-blue-200 dark:border-blue-800">
+                    <i data-lucide="refresh-cw" class="w-3.5 h-3.5"></i> Sync Nu
                 </button>
-                <button onclick="openGoogleModal()" class="flex items-center gap-2 px-3.5 py-2 rounded-xl text-xs sm:text-sm font-medium bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 hover:bg-slate-50 dark:hover:bg-slate-700/70 text-slate-700 dark:text-slate-200 shadow-sm transition">
+                <button onclick="openSheetModal()" class="flex items-center gap-2 px-3.5 py-2 rounded-xl text-xs sm:text-sm font-medium bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 hover:bg-slate-50 text-slate-700 dark:text-slate-200 shadow-sm transition">
+                    <i data-lucide="sheet" class="w-4 h-4 text-emerald-500"></i>
+                    <span>Finance Sheet</span>
+                </button>
+                <button onclick="openGoogleModal()" class="flex items-center gap-2 px-3.5 py-2 rounded-xl text-xs sm:text-sm font-medium bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 hover:bg-slate-50 text-slate-700 dark:text-slate-200 shadow-sm transition">
                     <i data-lucide="sliders-horizontal" class="w-4 h-4 text-blue-500"></i>
                     <span>Koppel Google Accounts</span>
                 </button>
-                <button onclick="toggleTheme()" class="p-2.5 rounded-xl bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-700 transition shadow-sm" title="Donkere / Lichte modus">
+                <button onclick="toggleTheme()" class="p-2.5 rounded-xl bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-200 hover:bg-slate-50 transition shadow-sm" title="Donkere / Lichte modus">
                     <i data-lucide="moon" class="w-4 h-4 dark:hidden"></i>
                     <i data-lucide="sun" class="w-4 h-4 hidden dark:block text-amber-400"></i>
                 </button>
@@ -117,16 +97,12 @@
         </div>
     </header>
 
-    <!-- Hoofd Dashboard Grid -->
     <main class="max-w-[1600px] mx-auto px-4 sm:px-6 py-6 space-y-6">
 
-        <!-- RIJ 1: WEER & NEERSLAG URENOVERZICHT + DEADLINES TRACKER -->
+        <!-- RIJ 1: WEER & NEERSLAG + DEADLINES -->
         <div class="grid grid-cols-1 xl:grid-cols-12 gap-6">
-            
-            <!-- WEER & NEERSLAG (7 kolommen op XL) -->
             <section class="xl:col-span-7 bg-white dark:bg-slate-900 rounded-2xl border border-slate-200/80 dark:border-slate-800 shadow-sm p-5 flex flex-col justify-between">
                 <div>
-                    <!-- Header met locatiezoeker -->
                     <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-4">
                         <div class="flex items-center gap-2.5">
                             <div class="p-2 rounded-xl bg-sky-50 dark:bg-sky-950/60 text-sky-600 dark:text-sky-400">
@@ -140,22 +116,19 @@
                                 <p class="text-xs text-slate-500 dark:text-slate-400">Actueel & komende 20 uur (temperatuur, kans & mm)</p>
                             </div>
                         </div>
-
-                        <!-- Stad wijzigen formulier -->
                         <form onsubmit="searchWeatherCity(event)" class="flex items-center gap-1.5">
                             <div class="relative flex-1 sm:w-44">
-                                <input type="text" id="weather-city-input" placeholder="Wijzig plaats..." class="w-full pl-3 pr-8 py-1.5 text-xs rounded-xl bg-slate-100 dark:bg-slate-800 border border-transparent focus:border-sky-500 focus:bg-white dark:focus:bg-slate-900 focus:outline-none transition">
+                                <input type="text" id="weather-city-input" placeholder="Wijzig plaats..." class="w-full pl-3 pr-8 py-1.5 text-xs rounded-xl bg-slate-100 dark:bg-slate-800 border border-transparent focus:border-sky-500 focus:bg-white dark:focus:bg-slate-900 focus:outline-none">
                                 <button type="submit" class="absolute right-2 top-1/2 -translate-y-1/2 text-slate-400 hover:text-sky-500" title="Zoek stad">
                                     <i data-lucide="search" class="w-3.5 h-3.5"></i>
                                 </button>
                             </div>
-                            <button type="button" onclick="fetchWeatherData()" class="p-1.5 rounded-xl bg-slate-100 dark:bg-slate-800 text-slate-500 hover:text-sky-600 dark:hover:text-sky-400 transition" title="Ververs weer">
+                            <button type="button" onclick="fetchWeatherData()" class="p-1.5 rounded-xl bg-slate-100 dark:bg-slate-800 text-slate-500 hover:text-sky-600" title="Ververs weer">
                                 <i data-lucide="rotate-cw" class="w-4 h-4"></i>
                             </button>
                         </form>
                     </div>
 
-                    <!-- Actueel Weer Samenvatting -->
                     <div id="weather-current" class="grid grid-cols-2 sm:grid-cols-4 gap-3 mb-5 p-3.5 rounded-2xl bg-gradient-to-r from-sky-50/90 via-blue-50/60 to-indigo-50/50 dark:from-slate-800/80 dark:via-slate-800/60 dark:to-slate-800/40 border border-sky-100 dark:border-slate-700/60">
                         <div class="flex items-center gap-3 col-span-2 sm:col-span-1">
                             <span id="wc-icon" class="text-3xl">⛅</span>
@@ -179,20 +152,18 @@
                     </div>
                 </div>
 
-                <!-- Urenoverzicht (20 uur horizontaal scrollbaar) -->
                 <div>
                     <div class="flex items-center justify-between mb-2">
                         <span class="text-xs font-semibold text-slate-600 dark:text-slate-300">Urenoverzicht & Neerslagverwachting (komende 20 uur)</span>
                         <span class="text-[11px] text-slate-400 flex items-center gap-1"><span class="w-2 h-2 rounded-full bg-sky-500 inline-block"></span> Balkje = mm neerslag</span>
                     </div>
                     <div id="weather-hourly-scroll" class="flex gap-2 overflow-x-auto pb-2 pt-1 select-none">
-                        <!-- Wordt dynamisch gevuld door JS -->
                         <div class="text-xs text-slate-400 py-8 text-center w-full">Weergegevens ophalen bij Open-Meteo...</div>
                     </div>
                 </div>
             </section>
 
-            <!-- DEADLINES TRACKER (5 kolommen op XL) -->
+            <!-- DEADLINES TRACKER -->
             <section class="xl:col-span-5 bg-white dark:bg-slate-900 rounded-2xl border border-slate-200/80 dark:border-slate-800 shadow-sm p-5 flex flex-col">
                 <div class="flex items-center justify-between mb-4">
                     <div class="flex items-center gap-2.5">
@@ -201,41 +172,35 @@
                         </div>
                         <div>
                             <h2 class="font-bold text-base text-slate-900 dark:text-white">Deadlines</h2>
-                            <p class="text-xs text-slate-500 dark:text-slate-400">Belangrijke mijlpalen & aftelklok</p>
+                            <p class="text-xs text-slate-500 dark:text-slate-400">Mijlpalen & taak-deadlines</p>
                         </div>
                     </div>
-                    <button onclick="toggleForm('deadline-form')" class="flex items-center gap-1 px-2.5 py-1.5 rounded-xl text-xs font-semibold bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 transition">
+                    <button onclick="toggleForm('deadline-form')" class="flex items-center gap-1 px-2.5 py-1.5 rounded-xl text-xs font-semibold bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 text-slate-700 dark:text-slate-200 transition">
                         <i data-lucide="plus" class="w-3.5 h-3.5"></i> Nieuw
                     </button>
                 </div>
 
-                <!-- Formulier Nieuwe Deadline -->
                 <form id="deadline-form" onsubmit="addDeadline(event)" class="hidden mb-4 p-3.5 rounded-xl bg-slate-50 dark:bg-slate-800/70 border border-slate-200 dark:border-slate-700 space-y-2.5">
                     <input type="text" id="dl-title" required placeholder="Wat is de deadline? (bijv. Belastingaangifte)" class="w-full px-3 py-1.5 text-xs rounded-lg bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 focus:outline-none focus:border-rose-500">
                     <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
-                        <input type="datetime-local" id="dl-date" required class="w-full px-2.5 py-1.5 text-xs rounded-lg bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 focus:outline-none focus:border-rose-500">
-                        <select id="dl-account" class="w-full px-2.5 py-1.5 text-xs rounded-lg bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 focus:outline-none">
+                        <input type="datetime-local" id="dl-date" required class="w-full px-2.5 py-1.5 text-xs rounded-lg bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700">
+                        <select id="dl-account" class="w-full px-2.5 py-1.5 text-xs rounded-lg bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700">
                             <option value="acc1">Persoonlijk</option>
                             <option value="acc2">Werk</option>
                         </select>
                     </div>
                     <div class="flex justify-end gap-2 pt-1">
-                        <button type="button" onclick="toggleForm('deadline-form')" class="px-2.5 py-1 text-xs text-slate-500 hover:text-slate-700">Annuleren</button>
-                        <button type="submit" class="px-3 py-1 text-xs font-semibold rounded-lg bg-rose-600 hover:bg-rose-700 text-white transition">Toevoegen</button>
+                        <button type="button" onclick="toggleForm('deadline-form')" class="px-2.5 py-1 text-xs text-slate-500">Annuleren</button>
+                        <button type="submit" class="px-3 py-1 text-xs font-semibold rounded-lg bg-rose-600 hover:bg-rose-700 text-white">Toevoegen</button>
                     </div>
                 </form>
 
-                <!-- Deadlines Lijst -->
-                <div id="deadlines-list" class="space-y-2.5 overflow-y-auto max-h-[250px] pr-1 flex-1">
-                    <!-- Dynamisch gevuld -->
-                </div>
+                <div id="deadlines-list" class="space-y-2.5 overflow-y-auto max-h-[250px] pr-1 flex-1"></div>
             </section>
         </div>
 
-        <!-- RIJ 2: GECOMBINEERDE GOOGLE ACCOUNTS: AGENDA, MAILS & TAKEN -->
+        <!-- RIJ 2: AGENDA, MAILS & TAKEN (MET DEADLINES) -->
         <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
-
-            <!-- 1. GECOMBINEERDE AGENDA -->
             <section class="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200/80 dark:border-slate-800 shadow-sm p-5 flex flex-col h-[460px]">
                 <div class="flex items-center justify-between mb-4">
                     <div class="flex items-center gap-2.5">
@@ -247,20 +212,19 @@
                             <p class="text-xs text-slate-500 dark:text-slate-400">Vandaag & binnenkort</p>
                         </div>
                     </div>
-                    <button onclick="toggleForm('agenda-form')" class="flex items-center gap-1 px-2.5 py-1.5 rounded-xl text-xs font-semibold bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 transition">
+                    <button onclick="toggleForm('agenda-form')" class="flex items-center gap-1 px-2.5 py-1.5 rounded-xl text-xs font-semibold bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 text-slate-700 dark:text-slate-200 transition">
                         <i data-lucide="plus" class="w-3.5 h-3.5"></i> Afspraak
                     </button>
                 </div>
 
-                <!-- Snel Afspraak Toevoegen -->
                 <form id="agenda-form" onsubmit="addAgendaItem(event)" class="hidden mb-3 p-3 rounded-xl bg-slate-50 dark:bg-slate-800/70 border border-slate-200 dark:border-slate-700 space-y-2">
-                    <input type="text" id="ag-title" required placeholder="Titel van afspraak..." class="w-full px-3 py-1.5 text-xs rounded-lg bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 focus:outline-none focus:border-blue-500">
+                    <input type="text" id="ag-title" required placeholder="Titel van afspraak..." class="w-full px-3 py-1.5 text-xs rounded-lg bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700">
                     <div class="grid grid-cols-2 gap-2">
                         <input type="date" id="ag-date" required class="px-2.5 py-1.5 text-xs rounded-lg bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700">
                         <input type="time" id="ag-time" required class="px-2.5 py-1.5 text-xs rounded-lg bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700">
                     </div>
                     <div class="grid grid-cols-2 gap-2">
-                        <input type="text" id="ag-loc" placeholder="Locatie / link (optioneel)" class="px-2.5 py-1.5 text-xs rounded-lg bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700">
+                        <input type="text" id="ag-loc" placeholder="Locatie / link" class="px-2.5 py-1.5 text-xs rounded-lg bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700">
                         <select id="ag-account" class="px-2.5 py-1.5 text-xs rounded-lg bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700">
                             <option value="acc1">Persoonlijk</option>
                             <option value="acc2">Werk</option>
@@ -272,13 +236,9 @@
                     </div>
                 </form>
 
-                <!-- Agenda Tijdslijn -->
-                <div id="agenda-list" class="space-y-3 overflow-y-auto pr-1 flex-1">
-                    <!-- Dynamisch gevuld -->
-                </div>
+                <div id="agenda-list" class="space-y-3 overflow-y-auto pr-1 flex-1"></div>
             </section>
 
-            <!-- 2. GECOMBINEERDE MAILS -->
             <section class="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200/80 dark:border-slate-800 shadow-sm p-5 flex flex-col h-[460px]">
                 <div class="flex items-center justify-between mb-4">
                     <div class="flex items-center gap-2.5">
@@ -293,18 +253,14 @@
                             <p class="text-xs text-slate-500 dark:text-slate-400">Gecombineerde inboxen</p>
                         </div>
                     </div>
-                    <button onclick="toggleShowHandledMails()" id="toggle-handled-btn" class="text-xs text-slate-500 hover:text-indigo-600 dark:hover:text-indigo-400 font-medium transition">
+                    <button onclick="toggleShowHandledMails()" id="toggle-handled-btn" class="text-xs text-slate-500 hover:text-indigo-600 font-medium">
                         Toon afgehandeld
                     </button>
                 </div>
-
-                <!-- E-mail Lijst -->
-                <div id="mails-list" class="space-y-2.5 overflow-y-auto pr-1 flex-1">
-                    <!-- Dynamisch gevuld -->
-                </div>
+                <div id="mails-list" class="space-y-2.5 overflow-y-auto pr-1 flex-1"></div>
             </section>
 
-            <!-- 3. GECOMBINEERDE TAKEN -->
+            <!-- TAKEN MET DEADLINES -->
             <section class="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200/80 dark:border-slate-800 shadow-sm p-5 flex flex-col h-[460px]">
                 <div class="flex items-center justify-between mb-3">
                     <div class="flex items-center gap-2.5">
@@ -312,36 +268,102 @@
                             <i data-lucide="check-square" class="w-5 h-5"></i>
                         </div>
                         <div>
-                            <h2 class="font-bold text-base text-slate-900 dark:text-white">Takenlijst</h2>
+                            <h2 class="font-bold text-base text-slate-900 dark:text-white">Takenlijst & Deadlines</h2>
                             <p class="text-xs text-slate-500 dark:text-slate-400" id="tasks-counter-text">Openstaande actiepunten</p>
                         </div>
                     </div>
-                    <button onclick="clearCompletedTasks()" class="text-xs text-slate-400 hover:text-rose-500 transition" title="Verwijder afgevinkte taken">
-                        Wis voltooid
-                    </button>
+                    <button onclick="clearCompletedTasks()" class="text-xs text-slate-400 hover:text-rose-500 transition">Wis voltooid</button>
                 </div>
 
-                <!-- Direct Taak Toevoegen -->
-                <form onsubmit="addTask(event)" class="flex items-center gap-1.5 mb-3.5">
-                    <input type="text" id="new-task-input" required placeholder="Nieuwe taak toevoegen..." class="flex-1 px-3 py-2 text-xs rounded-xl bg-slate-100 dark:bg-slate-800 border border-transparent focus:border-emerald-500 focus:bg-white dark:focus:bg-slate-900 focus:outline-none transition">
-                    <select id="new-task-account" class="px-2.5 py-2 text-xs rounded-xl bg-slate-100 dark:bg-slate-800 border border-transparent focus:outline-none font-medium">
-                        <option value="acc1">Persoonlijk</option>
-                        <option value="acc2">Werk</option>
-                    </select>
-                    <button type="submit" class="p-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white transition shadow-sm" title="Voeg taak toe">
-                        <i data-lucide="plus" class="w-4 h-4"></i>
-                    </button>
+                <form onsubmit="addTask(event)" class="space-y-2 mb-3.5">
+                    <div class="flex items-center gap-1.5">
+                        <input type="text" id="new-task-input" required placeholder="Nieuwe taak toevoegen..." class="flex-1 px-3 py-2 text-xs rounded-xl bg-slate-100 dark:bg-slate-800 border border-transparent focus:border-emerald-500 focus:bg-white dark:focus:bg-slate-900 focus:outline-none">
+                        <select id="new-task-account" class="px-2.5 py-2 text-xs rounded-xl bg-slate-100 dark:bg-slate-800 font-medium">
+                            <option value="acc1">Persoonlijk</option>
+                            <option value="acc2">Werk</option>
+                        </select>
+                        <button type="submit" class="p-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white shadow-sm" title="Voeg taak toe">
+                            <i data-lucide="plus" class="w-4 h-4"></i>
+                        </button>
+                    </div>
+                    <div class="flex items-center gap-2 text-[11px] text-slate-500 dark:text-slate-400">
+                        <label for="new-task-due" class="whitespace-nowrap">Deadline:</label>
+                        <input type="datetime-local" id="new-task-due" class="flex-1 px-2.5 py-1 text-xs rounded-lg bg-slate-100 dark:bg-slate-800 border border-transparent focus:border-emerald-500 focus:outline-none">
+                    </div>
                 </form>
 
-                <!-- Taken Lijst -->
-                <div id="tasks-list" class="space-y-2 overflow-y-auto pr-1 flex-1">
-                    <!-- Dynamisch gevuld -->
-                </div>
+                <div id="tasks-list" class="space-y-2 overflow-y-auto pr-1 flex-1"></div>
             </section>
-
         </div>
 
-        <!-- RIJ 3: HABIT TRACKER (WEEKOVERZICHT MA T/M ZO) -->
+        <!-- RIJ 3: FINANCIËN SHEET (GOOGLE SPREADSHEETS KOPPELING) -->
+        <section class="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200/80 dark:border-slate-800 shadow-sm p-5">
+            <div class="flex flex-col md:flex-row md:items-center justify-between gap-4 mb-5">
+                <div class="flex items-center gap-3">
+                    <div class="p-2.5 rounded-xl bg-emerald-50 dark:bg-emerald-950/60 text-emerald-600 dark:text-emerald-400">
+                        <i data-lucide="wallet" class="w-5 h-5"></i>
+                    </div>
+                    <div>
+                        <div class="flex items-center gap-2">
+                            <h2 class="font-bold text-base text-slate-900 dark:text-white">Financiën — Google Spreadsheets</h2>
+                            <span id="finance-status-badge" class="text-[11px] font-semibold px-2 py-0.5 rounded-full bg-slate-100 dark:bg-slate-800 text-slate-500">Voorbeelddata</span>
+                        </div>
+                        <p class="text-xs text-slate-500 dark:text-slate-400" id="finance-updated-text">Laatst bijgewerkt: lokaal</p>
+                    </div>
+                </div>
+                <div class="flex items-center gap-2">
+                    <button onclick="fetchFinanceSheet()" class="flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-semibold bg-emerald-50 dark:bg-emerald-950/60 text-emerald-700 dark:text-emerald-300 hover:bg-emerald-100 transition">
+                        <i data-lucide="refresh-cw" class="w-3.5 h-3.5"></i> Ververs Sheet
+                    </button>
+                    <button onclick="openSheetModal()" class="flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-semibold bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 text-slate-700 dark:text-slate-200 transition">
+                        <i data-lucide="settings-2" class="w-3.5 h-3.5"></i> Instellen
+                    </button>
+                </div>
+            </div>
+
+            <!-- KPI Kaarten -->
+            <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3.5 mb-5">
+                <div class="p-4 rounded-xl bg-slate-50 dark:bg-slate-800/60 border border-slate-200/70 dark:border-slate-700/60">
+                    <div class="text-[11px] uppercase font-semibold text-slate-400">Netto Saldo</div>
+                    <div id="fin-balance" class="text-xl font-bold text-slate-900 dark:text-white mt-1">€ 0,00</div>
+                </div>
+                <div class="p-4 rounded-xl bg-slate-50 dark:bg-slate-800/60 border border-slate-200/70 dark:border-slate-700/60">
+                    <div class="text-[11px] uppercase font-semibold text-slate-400">Inkomen (maand)</div>
+                    <div id="fin-income" class="text-xl font-bold text-emerald-600 dark:text-emerald-400 mt-1">€ 0,00</div>
+                </div>
+                <div class="p-4 rounded-xl bg-slate-50 dark:bg-slate-800/60 border border-slate-200/70 dark:border-slate-700/60">
+                    <div class="text-[11px] uppercase font-semibold text-slate-400">Uitgaven (maand)</div>
+                    <div id="fin-expenses" class="text-xl font-bold text-rose-600 dark:text-rose-400 mt-1">€ 0,00</div>
+                </div>
+                <div class="p-4 rounded-xl bg-slate-50 dark:bg-slate-800/60 border border-slate-200/70 dark:border-slate-700/60">
+                    <div class="flex items-center justify-between text-[11px] uppercase font-semibold text-slate-400">
+                        <span>Resterend budget</span>
+                        <span id="fin-budget-pct" class="text-slate-600 dark:text-slate-300">0%</span>
+                    </div>
+                    <div id="fin-remaining" class="text-xl font-bold text-slate-900 dark:text-white mt-1">€ 0,00</div>
+                    <div class="w-full h-1.5 bg-slate-200 dark:bg-slate-700 rounded-full overflow-hidden mt-2">
+                        <div id="fin-budget-bar" class="h-full bg-emerald-500 transition-all" style="width: 0%"></div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Recente regels / categorieën uit Sheet -->
+            <div class="overflow-x-auto">
+                <table class="w-full text-left border-collapse text-xs">
+                    <thead>
+                        <tr class="border-b border-slate-200 dark:border-slate-800 text-slate-500 dark:text-slate-400">
+                            <th class="py-2 pr-3 font-semibold">Datum</th>
+                            <th class="py-2 px-3 font-semibold">Categorie / Omschrijving</th>
+                            <th class="py-2 px-3 font-semibold">Type</th>
+                            <th class="py-2 pl-3 text-right font-semibold">Bedrag</th>
+                        </tr>
+                    </thead>
+                    <tbody id="finance-rows-body" class="divide-y divide-slate-100 dark:divide-slate-800/70"></tbody>
+                </table>
+            </div>
+        </section>
+
+        <!-- RIJ 4: HABIT TRACKER -->
         <section class="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200/80 dark:border-slate-800 shadow-sm p-5">
             <div class="flex flex-col md:flex-row md:items-center justify-between gap-4 mb-5">
                 <div class="flex items-center gap-3">
@@ -354,7 +376,6 @@
                     </div>
                 </div>
 
-                <!-- Vandaag Voortgang + Nieuwe Habit Formulier -->
                 <div class="flex flex-col sm:flex-row sm:items-center gap-3">
                     <div class="flex items-center gap-2.5 bg-slate-50 dark:bg-slate-800/80 px-3.5 py-2 rounded-xl border border-slate-200/70 dark:border-slate-700/70">
                         <div class="text-xs font-medium text-slate-600 dark:text-slate-300">Vandaag: <span id="habit-today-score" class="font-bold text-slate-900 dark:text-white">0/0</span></div>
@@ -364,123 +385,118 @@
                     </div>
 
                     <form onsubmit="addHabit(event)" class="flex items-center gap-1.5">
-                        <input type="text" id="new-habit-emoji" placeholder="🎯" maxlength="2" class="w-10 text-center py-1.5 text-xs rounded-xl bg-slate-100 dark:bg-slate-800 border border-transparent focus:border-amber-500 focus:outline-none">
-                        <input type="text" id="new-habit-name" required placeholder="Nieuwe gewoonte..." class="w-40 sm:w-48 px-3 py-1.5 text-xs rounded-xl bg-slate-100 dark:bg-slate-800 border border-transparent focus:border-amber-500 focus:bg-white dark:focus:bg-slate-900 focus:outline-none">
-                        <button type="submit" class="px-3 py-1.5 rounded-xl bg-amber-500 hover:bg-amber-600 text-white text-xs font-semibold transition flex items-center gap-1">
+                        <input type="text" id="new-habit-emoji" placeholder="🎯" maxlength="2" class="w-10 text-center py-1.5 text-xs rounded-xl bg-slate-100 dark:bg-slate-800">
+                        <input type="text" id="new-habit-name" required placeholder="Nieuwe gewoonte..." class="w-40 sm:w-48 px-3 py-1.5 text-xs rounded-xl bg-slate-100 dark:bg-slate-800 focus:outline-none">
+                        <button type="submit" class="px-3 py-1.5 rounded-xl bg-amber-500 hover:bg-amber-600 text-white text-xs font-semibold flex items-center gap-1">
                             <i data-lucide="plus" class="w-3.5 h-3.5"></i> Voeg toe
                         </button>
                     </form>
                 </div>
             </div>
 
-            <!-- Habit Week Tabel -->
             <div class="overflow-x-auto">
                 <table class="w-full text-left border-collapse min-w-[640px]">
                     <thead>
-                        <tr id="habit-table-head" class="border-b border-slate-200 dark:border-slate-800 text-xs text-slate-500 dark:text-slate-400">
-                            <!-- Wordt gevuld met Ma t/m Zo + datums -->
-                        </tr>
+                        <tr id="habit-table-head" class="border-b border-slate-200 dark:border-slate-800 text-xs text-slate-500 dark:text-slate-400"></tr>
                     </thead>
-                    <tbody id="habit-table-body" class="divide-y divide-slate-100 dark:divide-slate-800/70 text-sm">
-                        <!-- Dynamisch gevuld -->
-                    </tbody>
+                    <tbody id="habit-table-body" class="divide-y divide-slate-100 dark:divide-slate-800/70 text-sm"></tbody>
                 </table>
             </div>
         </section>
-
     </main>
 
-    <!-- MODAL: KOPPEL GOOGLE ACCOUNTS & INSTELLINGEN -->
-    <div id="google-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-950/60 backdrop-blur-sm p-4">
-        <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl max-w-2xl w-full max-h-[90vh] overflow-y-auto shadow-2xl p-6 space-y-5">
-            
-            <div class="flex items-start justify-between gap-4 border-b border-slate-200 dark:border-slate-800 pb-4">
+    <!-- MODAL: FINANCE GOOGLE SHEET KOPPELING -->
+    <div id="sheet-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-950/60 backdrop-blur-sm p-4">
+        <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl max-w-xl w-full shadow-2xl p-6 space-y-4">
+            <div class="flex items-start justify-between gap-4 border-b border-slate-200 dark:border-slate-800 pb-3">
                 <div>
-                    <h3 class="text-lg font-bold text-slate-900 dark:text-white flex items-center gap-2">
-                        <i data-lucide="link-2" class="w-5 h-5 text-blue-500"></i>
-                        Google Accounts Instellen & Koppelen
-                    </h3>
-                    <p class="text-xs text-slate-500 dark:text-slate-400 mt-0.5">Personaliseer de namen van je twee accounts of koppel ze live via Google Cloud OAuth 2.0.</p>
+                    <h3 class="text-lg font-bold text-slate-900 dark:text-white">Finance Sheet Koppelen</h3>
+                    <p class="text-xs text-slate-500 dark:text-slate-400">Gebruik een apart samenvattingsblad in Google Spreadsheets met kolommen: <code>datum, omschrijving, type, bedrag</code> (type: <code>inkomen</code> of <code>uitgave</code>).</p>
                 </div>
-                <button onclick="closeGoogleModal()" class="p-1.5 rounded-xl text-slate-400 hover:text-slate-700 dark:hover:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800">
+                <button onclick="closeSheetModal()" class="p-1.5 rounded-xl text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800">
                     <i data-lucide="x" class="w-5 h-5"></i>
                 </button>
             </div>
 
-            <!-- Account Labels Aanpassen -->
+            <div class="space-y-3 text-xs">
+                <div>
+                    <label class="block font-semibold mb-1">Spreadsheet ID of volledige URL</label>
+                    <input type="text" id="input-sheet-id" placeholder="https://docs.google.com/spreadsheets/d/1ABC.../edit" class="w-full px-3 py-2 rounded-lg bg-slate-100 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 font-mono">
+                </div>
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                    <div>
+                        <label class="block font-semibold mb-1">Tabbladnaam (optioneel)</label>
+                        <input type="text" id="input-sheet-tab" placeholder="Dashboard" class="w-full px-3 py-2 rounded-lg bg-slate-100 dark:bg-slate-800 border border-slate-200 dark:border-slate-700">
+                    </div>
+                    <div>
+                        <label class="block font-semibold mb-1">Maandbudget (€)</label>
+                        <input type="number" id="input-sheet-budget" step="10" placeholder="2500" class="w-full px-3 py-2 rounded-lg bg-slate-100 dark:bg-slate-800 border border-slate-200 dark:border-slate-700">
+                    </div>
+                </div>
+            </div>
+
+            <div class="flex justify-end gap-2 pt-3 border-t border-slate-200 dark:border-slate-800">
+                <button onclick="closeSheetModal()" class="px-4 py-2 rounded-xl text-xs font-medium bg-slate-100 dark:bg-slate-800">Sluiten</button>
+                <button onclick="saveAndSyncSheet()" class="px-4 py-2 rounded-xl text-xs font-semibold bg-emerald-600 hover:bg-emerald-700 text-white">Opslaan & Sync</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- MODAL: GOOGLE ACCOUNTS -->
+    <div id="google-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-950/60 backdrop-blur-sm p-4">
+        <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl max-w-2xl w-full max-h-[90vh] overflow-y-auto shadow-2xl p-6 space-y-5">
+            <div class="flex items-start justify-between gap-4 border-b border-slate-200 dark:border-slate-800 pb-4">
+                <div>
+                    <h3 class="text-lg font-bold text-slate-900 dark:text-white flex items-center gap-2">
+                        <i data-lucide="link-2" class="w-5 h-5 text-blue-500"></i> Google Accounts Instellen & Koppelen
+                    </h3>
+                    <p class="text-xs text-slate-500 dark:text-slate-400 mt-0.5">Personaliseer je twee accounts of koppel ze via Google Cloud OAuth 2.0.</p>
+                </div>
+                <button onclick="closeGoogleModal()" class="p-1.5 rounded-xl text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800">
+                    <i data-lucide="x" class="w-5 h-5"></i>
+                </button>
+            </div>
+
             <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
                 <div class="p-3.5 rounded-xl bg-blue-50/60 dark:bg-blue-950/30 border border-blue-200/70 dark:border-blue-900/60 space-y-2">
                     <div class="flex items-center justify-between">
-                        <span class="text-xs font-bold text-blue-700 dark:text-blue-300 flex items-center gap-1.5">
-                            <span class="w-2.5 h-2.5 rounded-full bg-blue-500"></span> Account 1 (Blauw)
-                        </span>
-                        <span id="modal-status-acc1" class="text-[11px] font-medium text-slate-500">Lokale modus</span>
+                        <span class="text-xs font-bold text-blue-700 dark:text-blue-300">Account 1 (Blauw)</span>
+                        <span id="modal-status-acc1" class="text-[11px] text-slate-500">Lokale modus</span>
                     </div>
-                    <input type="text" id="input-name-acc1" placeholder="Naam (bijv. Persoonlijk)" class="w-full px-3 py-1.5 text-xs rounded-lg bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700">
-                    <input type="email" id="input-email-acc1" placeholder="jouwnaam@gmail.com" class="w-full px-3 py-1.5 text-xs rounded-lg bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700">
-                    <button type="button" onclick="connectRealGoogleAccount('acc1')" class="w-full py-1.5 px-3 rounded-lg bg-blue-600 hover:bg-blue-700 text-white text-xs font-semibold transition flex items-center justify-center gap-1.5">
-                        <i data-lucide="log-in" class="w-3.5 h-3.5"></i> Autoriseer Account 1 via Google
-                    </button>
+                    <input type="text" id="input-name-acc1" class="w-full px-3 py-1.5 text-xs rounded-lg bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700">
+                    <input type="email" id="input-email-acc1" class="w-full px-3 py-1.5 text-xs rounded-lg bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700">
+                    <button type="button" onclick="connectRealGoogleAccount('acc1')" class="w-full py-1.5 px-3 rounded-lg bg-blue-600 hover:bg-blue-700 text-white text-xs font-semibold">Autoriseer Account 1</button>
                 </div>
 
                 <div class="p-3.5 rounded-xl bg-emerald-50/60 dark:bg-emerald-950/30 border border-emerald-200/70 dark:border-emerald-900/60 space-y-2">
                     <div class="flex items-center justify-between">
-                        <span class="text-xs font-bold text-emerald-700 dark:text-emerald-300 flex items-center gap-1.5">
-                            <span class="w-2.5 h-2.5 rounded-full bg-emerald-500"></span> Account 2 (Groen)
-                        </span>
-                        <span id="modal-status-acc2" class="text-[11px] font-medium text-slate-500">Lokale modus</span>
+                        <span class="text-xs font-bold text-emerald-700 dark:text-emerald-300">Account 2 (Groen)</span>
+                        <span id="modal-status-acc2" class="text-[11px] text-slate-500">Lokale modus</span>
                     </div>
-                    <input type="text" id="input-name-acc2" placeholder="Naam (bijv. Werk / Zaak)" class="w-full px-3 py-1.5 text-xs rounded-lg bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700">
-                    <input type="email" id="input-email-acc2" placeholder="naam@bedrijf.nl" class="w-full px-3 py-1.5 text-xs rounded-lg bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700">
-                    <button type="button" onclick="connectRealGoogleAccount('acc2')" class="w-full py-1.5 px-3 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold transition flex items-center justify-center gap-1.5">
-                        <i data-lucide="log-in" class="w-3.5 h-3.5"></i> Autoriseer Account 2 via Google
-                    </button>
+                    <input type="text" id="input-name-acc2" class="w-full px-3 py-1.5 text-xs rounded-lg bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700">
+                    <input type="email" id="input-email-acc2" class="w-full px-3 py-1.5 text-xs rounded-lg bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700">
+                    <button type="button" onclick="connectRealGoogleAccount('acc2')" class="w-full py-1.5 px-3 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold">Autoriseer Account 2</button>
                 </div>
             </div>
 
-            <!-- OAuth Client ID Veld & Uitleg -->
-            <div class="p-4 rounded-xl bg-slate-50 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-700 space-y-3">
-                <div>
-                    <label class="block text-xs font-bold text-slate-800 dark:text-slate-200 mb-1">Google Cloud OAuth 2.0 Client ID (Optioneel voor live API-sync)</label>
-                    <input type="text" id="input-google-client-id" placeholder="1234567890-abcdefg.apps.googleusercontent.com" class="w-full px-3 py-2 text-xs font-mono rounded-lg bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 focus:outline-none focus:border-blue-500">
-                </div>
-
-                <div class="text-xs text-slate-600 dark:text-slate-400 space-y-1.5 leading-relaxed">
-                    <p class="font-semibold text-slate-700 dark:text-slate-300">Hoe koppel ik mijn echte Google Agenda, Gmail & Tasks?</p>
-                    <ol class="list-decimal list-inside space-y-1">
-                        <li>Ga naar de <span class="font-medium text-slate-800 dark:text-slate-200">Google Cloud Console</span> en maak een gratis project aan.</li>
-                        <li>Activeer onder <em>APIs & Services</em> de <strong>Google Calendar API</strong>, <strong>Gmail API</strong> en <strong>Google Tasks API</strong>.</li>
-                        <li>Maak bij <em>Credentials</em> een <strong>OAuth 2.0 Client ID</strong> (type: <em>Web application</em>) en voeg de URL waarop je dit dashboard draait (bijv. <code>http://localhost:5500</code>) toe aan <em>Authorized JavaScript origins</em>.</li>
-                        <li>Plak je Client ID hierboven en klik op de autorisatieknoppen van Account 1 en Account 2 om beide accounts tegelijk in te laden!</li>
-                    </ol>
-                </div>
+            <div class="p-4 rounded-xl bg-slate-50 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-700 space-y-2">
+                <label class="block text-xs font-bold">Google Cloud OAuth 2.0 Client ID</label>
+                <input type="text" id="input-google-client-id" placeholder="1234567890-abcdefg.apps.googleusercontent.com" class="w-full px-3 py-2 text-xs font-mono rounded-lg bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700">
             </div>
 
-            <!-- Modal Footer Acties -->
             <div class="flex flex-wrap items-center justify-between gap-3 pt-2 border-t border-slate-200 dark:border-slate-800">
-                <button type="button" onclick="resetDemoData()" class="text-xs text-rose-500 hover:text-rose-600 font-medium">
-                    Herstel standaard voorbeelddata
-                </button>
+                <button type="button" onclick="resetDemoData()" class="text-xs text-rose-500 hover:text-rose-600 font-medium">Herstel voorbeelddata</button>
                 <div class="flex items-center gap-2">
-                    <button type="button" onclick="closeGoogleModal()" class="px-4 py-2 rounded-xl text-xs font-medium bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 hover:bg-slate-200">
-                        Sluiten
-                    </button>
-                    <button type="button" onclick="saveAccountSettings()" class="px-4 py-2 rounded-xl text-xs font-semibold bg-slate-900 dark:bg-white text-white dark:text-slate-900 hover:opacity-90 transition">
-                        Instellingen Opslaan
-                    </button>
+                    <button type="button" onclick="closeGoogleModal()" class="px-4 py-2 rounded-xl text-xs font-medium bg-slate-100 dark:bg-slate-800">Sluiten</button>
+                    <button type="button" onclick="saveAccountSettings()" class="px-4 py-2 rounded-xl text-xs font-semibold bg-slate-900 dark:bg-white text-white dark:text-slate-900">Opslaan</button>
                 </div>
             </div>
         </div>
     </div>
 
-    <!-- JAVASCRIPT LOGICA -->
     <script>
-        // ==========================================
-        // 1. STATE & STANDAARD DATA (MET LOCALSTORAGE)
-        // ==========================================
-        const STORAGE_KEY = 'mijn_overzicht_dashboard_v1';
+        const STORAGE_KEY = 'mijn_overzicht_dashboard_v2';
 
-        // Hulpfuncties voor datums relatief aan vandaag
         function getOffsetDateStr(offsetDays = 0) {
             const d = new Date();
             d.setDate(d.getDate() + offsetDays);
@@ -495,109 +511,87 @@
             return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}T${pad(d.getHours())}:${pad(d.getMinutes())}`;
         }
 
-        // Bereken maandag t/m zondag van de huidige week voor de Habit Tracker
         function getCurrentWeekDates() {
             const now = new Date();
-            const day = now.getDay(); // 0 = Zo, 1 = Ma ...
+            const day = now.getDay();
             const diffToMonday = day === 0 ? -6 : 1 - day;
             const monday = new Date(now);
             monday.setDate(now.getDate() + diffToMonday);
-
-            const week = [];
             const dayNames = ['Ma', 'Di', 'Wo', 'Do', 'Vr', 'Za', 'Zo'];
-            for (let i = 0; i < 7; i++) {
+            return Array.from({ length: 7 }, (_, i) => {
                 const d = new Date(monday);
                 d.setDate(monday.getDate() + i);
                 const iso = d.toISOString().split('T')[0];
-                week.push({
-                    label: dayNames[i],
-                    dayNum: d.getDate(),
-                    iso: iso,
-                    isToday: iso === getOffsetDateStr(0)
-                });
-            }
-            return week;
+                return { label: dayNames[i], dayNum: d.getDate(), iso, isToday: iso === getOffsetDateStr(0) };
+            });
         }
 
         function createDefaultState() {
             const today = getOffsetDateStr(0);
             const yesterday = getOffsetDateStr(-1);
             const twoDaysAgo = getOffsetDateStr(-2);
-
             return {
                 theme: 'light',
-                activeFilter: 'all', // 'all', 'acc1', 'acc2'
+                activeFilter: 'all',
                 showHandledMails: false,
-                weatherLocation: {
-                    name: 'Almelo',
-                    lat: 52.3567,
-                    lon: 6.6625
-                },
+                weatherLocation: { name: 'Almelo', lat: 52.3567, lon: 6.6625 },
                 googleConfig: {
                     clientId: '',
                     acc1: { name: 'Persoonlijk', email: 'persoonlijk@gmail.com' },
                     acc2: { name: 'Werk', email: 'werk@organisatie.nl' }
                 },
+                financeConfig: {
+                    sheetId: '',
+                    tabName: '',
+                    monthlyBudget: 2500,
+                    lastSynced: null,
+                    rows: [
+                        { date: today, desc: 'Salaris / Factuur', type: 'inkomen', amount: 3450 },
+                        { date: today, desc: 'Boodschappen Albert Heijn', type: 'uitgave', amount: 92.5 },
+                        { date: yesterday, desc: 'Hypotheek / Huur', type: 'uitgave', amount: 1180 },
+                        { date: twoDaysAgo, desc: 'Sportschool & Supplementen', type: 'uitgave', amount: 64 }
+                    ]
+                },
                 agenda: [
                     { id: 'ag1', title: 'Daily Stand-up & Sprint Planning', date: today, time: '09:30', location: 'Google Meet', account: 'acc2' },
-                    { id: 'ag2', title: 'Tandarts controle', date: today, time: '11:15', location: 'Praktijk Centrum', account: 'acc1' },
-                    { id: 'ag3', title: 'Projectvoortgang bespreken met klant', date: today, time: '14:30', location: 'Kantoor / Teams', account: 'acc2' },
-                    { id: 'ag4', title: 'Sporten / Hardlooprondje', date: today, time: '19:00', location: 'Park', account: 'acc1' },
-                    { id: 'ag5', title: 'Kwartaalcijfers & Strategie Q1', date: getOffsetDateStr(1), time: '10:00', location: 'Vergaderzaal B', account: 'acc2' }
+                    { id: 'ag2', title: 'Tandarts controle', date: today, time: '11:15', location: 'Praktijk Centrum', account: 'acc1' }
                 ],
                 mails: [
-                    { id: 'm1', sender: 'Sanne de Vries (HR)', subject: 'Bevestiging verlofaanvraag volgende maand', time: '08:42', snippet: 'Hoi! Je verlofaanvraag is goedgekeurd in het systeem.', account: 'acc2', handled: false },
-                    { id: 'm2', sender: 'Bol.com Bestellingen', subject: 'Je pakket wordt vandaag tussen 17:00 en 19:30 bezorgd', time: '08:15', snippet: 'Track & Trace informatie voor je recente bestelling.', account: 'acc1', handled: false },
-                    { id: 'm3', sender: 'Mark Jansen - Lead Dev', subject: 'Code review nodig voor nieuwe dashboard release', time: 'Gisteren', snippet: 'Kun jij voor vanmiddag 16:00 nog even naar PR #142 kijken?', account: 'acc2', handled: false },
-                    { id: 'm4', sender: 'Vereniging van Eigenaren', subject: 'Uitnodiging jaarlijkse vergadering & stukken', time: 'Gisteren', snippet: 'In de bijlage vind je de begroting en agenda voor komende maand.', account: 'acc1', handled: false }
+                    { id: 'm1', sender: 'Sanne de Vries (HR)', subject: 'Bevestiging verlofaanvraag', time: '08:42', snippet: 'Je verlofaanvraag is goedgekeurd.', account: 'acc2', handled: false }
                 ],
                 tasks: [
-                    { id: 't1', text: 'Presentatieslides voor klantgesprek afronden', account: 'acc2', done: false },
-                    { id: 't2', text: 'Boodschappen halen voor avondeten', account: 'acc1', done: false },
-                    { id: 't3', text: 'Urenregistratie van deze week bijwerken', account: 'acc2', done: false },
-                    { id: 't4', text: 'Zorgverzekering declaratie indienen', account: 'acc1', done: true }
+                    { id: 't1', text: 'Presentatieslides voor klantgesprek afronden', account: 'acc2', dueDate: getOffsetDateTimeStr(0, 17, 0), done: false },
+                    { id: 't2', text: 'Boodschappen halen voor avondeten', account: 'acc1', dueDate: getOffsetDateTimeStr(0, 18, 30), done: false },
+                    { id: 't3', text: 'Urenregistratie van deze week bijwerken', account: 'acc2', dueDate: getOffsetDateTimeStr(2, 16, 0), done: false },
+                    { id: 't4', text: 'Zorgverzekering declaratie indienen', account: 'acc1', dueDate: '', done: true }
                 ],
                 deadlines: [
                     { id: 'dl1', title: 'Oplevering Fase 1 Rapportage', datetime: getOffsetDateTimeStr(0, 17, 0), account: 'acc2', done: false },
-                    { id: 'dl2', title: 'BTW-aangifte / Administratie afronden', datetime: getOffsetDateTimeStr(2, 23, 59), account: 'acc2', done: false },
-                    { id: 'dl3', title: 'Cadeau bestellen voor verjaardag weekend', datetime: getOffsetDateTimeStr(4, 18, 0), account: 'acc1', done: false },
-                    { id: 'dl4', title: 'Contractverlenging internet vergelijken', datetime: getOffsetDateTimeStr(11, 12, 0), account: 'acc1', done: false }
+                    { id: 'dl2', title: 'BTW-aangifte afronden', datetime: getOffsetDateTimeStr(2, 23, 59), account: 'acc2', done: false }
                 ],
                 habits: [
                     { id: 'h1', emoji: '💧', name: '2 Liter water drinken', history: { [twoDaysAgo]: true, [yesterday]: true } },
-                    { id: 'h2', emoji: '🏃', name: '30 min bewegen / wandelen', history: { [twoDaysAgo]: true, [yesterday]: true, [today]: true } },
-                    { id: 'h3', emoji: '📖', name: '20 pagina\'s lezen', history: { [yesterday]: true } },
-                    { id: 'h4', emoji: '🧘', name: 'Inbox Zero / Dagplanning maken', history: { [today]: true } }
+                    { id: 'h2', emoji: '🏃', name: '30 min bewegen', history: { [today]: true } }
                 ]
             };
         }
 
         let state = loadState();
-        // Tijdelijke in-memory OAuth access tokens (worden bewust niet onveilig permanent opgeslagen)
         const googleAccessTokens = { acc1: null, acc2: null };
 
         function loadState() {
             try {
                 const raw = localStorage.getItem(STORAGE_KEY);
-                if (!raw) return createDefaultState();
-                const parsed = JSON.parse(raw);
-                return { ...createDefaultState(), ...parsed };
-            } catch (e) {
+                return raw ? { ...createDefaultState(), ...JSON.parse(raw) } : createDefaultState();
+            } catch {
                 return createDefaultState();
             }
         }
 
         function saveState() {
-            try {
-                localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
-            } catch (e) {
-                console.error('Kon status niet opslaan in localStorage:', e);
-            }
+            try { localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); } catch (e) { console.error(e); }
         }
 
-        // ==========================================
-        // 2. UI HULPFUNCTIES, KLOK & THEMA
-        // ==========================================
         function showToast(message, type = 'info') {
             const container = document.getElementById('toast-container');
             const toast = document.createElement('div');
@@ -606,13 +600,10 @@
                 success: 'bg-emerald-600 text-white',
                 error: 'bg-rose-600 text-white'
             };
-            toast.className = `pointer-events-auto px-4 py-2.5 rounded-xl shadow-lg text-xs font-semibold flex items-center justify-between gap-3 transition-all duration-300 ${colors[type] || colors.info}`;
-            toast.innerHTML = `<span>${escapeHtml(message)}</span>`;
+            toast.className = `pointer-events-auto px-4 py-2.5 rounded-xl shadow-lg text-xs font-semibold ${colors[type] || colors.info}`;
+            toast.textContent = message;
             container.appendChild(toast);
-            setTimeout(() => {
-                toast.style.opacity = '0';
-                setTimeout(() => toast.remove(), 300);
-            }, 3500);
+            setTimeout(() => { toast.style.opacity = '0'; setTimeout(() => toast.remove(), 300); }, 3500);
         }
 
         function escapeHtml(str) {
@@ -621,13 +612,12 @@
             return div.innerHTML;
         }
 
+        function formatEuro(n) {
+            return new Intl.NumberFormat('nl-NL', { style: 'currency', currency: 'EUR' }).format(Number(n) || 0);
+        }
+
         function applyTheme() {
-            const html = document.documentElement;
-            if (state.theme === 'dark') {
-                html.classList.add('dark');
-            } else {
-                html.classList.remove('dark');
-            }
+            document.documentElement.classList.toggle('dark', state.theme === 'dark');
         }
 
         function toggleTheme() {
@@ -638,11 +628,9 @@
 
         function updateClock() {
             const now = new Date();
-            const options = { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' };
-            const datePart = now.toLocaleDateString('nl-NL', options);
-            const timePart = now.toLocaleTimeString('nl-NL', { hour: '2-digit', minute: '2-digit' });
-            const formatted = datePart.charAt(0).toUpperCase() + datePart.slice(1) + ' • ' + timePart;
-            document.getElementById('live-clock').textContent = formatted;
+            const d = now.toLocaleDateString('nl-NL', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' });
+            const t = now.toLocaleTimeString('nl-NL', { hour: '2-digit', minute: '2-digit' });
+            document.getElementById('live-clock').textContent = `${d.charAt(0).toUpperCase() + d.slice(1)} • ${t}`;
         }
 
         function toggleForm(id) {
@@ -659,15 +647,12 @@
         function getAccountBadge(accKey) {
             const isAcc1 = accKey === 'acc1';
             const name = isAcc1 ? state.googleConfig.acc1.name : state.googleConfig.acc2.name;
-            const classes = isAcc1
-                ? 'bg-blue-100 text-blue-700 dark:bg-blue-950/80 dark:text-blue-300 border-blue-200/60 dark:border-blue-800/60'
-                : 'bg-emerald-100 text-emerald-700 dark:bg-emerald-950/80 dark:text-emerald-300 border-emerald-200/60 dark:border-emerald-800/60';
-            return `<span class="inline-flex items-center gap-1 text-[10px] font-semibold px-2 py-0.5 rounded-full border ${classes}">${escapeHtml(name)}</span>`;
+            const cls = isAcc1
+                ? 'bg-blue-100 text-blue-700 dark:bg-blue-950/80 dark:text-blue-300 border-blue-200/60'
+                : 'bg-emerald-100 text-emerald-700 dark:bg-emerald-950/80 dark:text-emerald-300 border-emerald-200/60';
+            return `<span class="inline-flex items-center text-[10px] font-semibold px-2 py-0.5 rounded-full border ${cls}">${escapeHtml(name)}</span>`;
         }
 
-        // ==========================================
-        // 3. ACCOUNT FILTER & INSTELLINGEN
-        // ==========================================
         function setAccountFilter(filter) {
             state.activeFilter = filter;
             saveState();
@@ -677,84 +662,58 @@
         function renderFilterButtons() {
             document.getElementById('nav-label-acc1').textContent = state.googleConfig.acc1.name;
             document.getElementById('nav-label-acc2').textContent = state.googleConfig.acc2.name;
-
-            // Update select-opties in formulieren met de gekozen accountnamen
-            ['dl-account', 'ag-account', 'new-task-account'].forEach(selId => {
-                const sel = document.getElementById(selId);
+            ['dl-account', 'ag-account', 'new-task-account'].forEach(id => {
+                const sel = document.getElementById(id);
                 if (sel && sel.options.length >= 2) {
                     sel.options[0].textContent = state.googleConfig.acc1.name;
                     sel.options[1].textContent = state.googleConfig.acc2.name;
                 }
             });
-
-            const activeCls = 'px-3.5 py-1.5 rounded-lg text-xs sm:text-sm font-semibold transition whitespace-nowrap bg-white dark:bg-slate-700 text-slate-900 dark:text-white shadow-sm flex items-center gap-1.5';
-            const inactiveCls = 'px-3.5 py-1.5 rounded-lg text-xs sm:text-sm font-medium transition whitespace-nowrap text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white flex items-center gap-1.5';
-
-            document.getElementById('filter-all').className = state.activeFilter === 'all' ? activeCls : inactiveCls;
-            document.getElementById('filter-acc1').className = state.activeFilter === 'acc1' ? activeCls : inactiveCls;
-            document.getElementById('filter-acc2').className = state.activeFilter === 'acc2' ? activeCls : inactiveCls;
+            const active = 'px-3.5 py-1.5 rounded-lg text-xs sm:text-sm font-semibold transition whitespace-nowrap bg-white dark:bg-slate-700 text-slate-900 dark:text-white shadow-sm flex items-center gap-1.5';
+            const inactive = 'px-3.5 py-1.5 rounded-lg text-xs sm:text-sm font-medium transition whitespace-nowrap text-slate-600 dark:text-slate-300 flex items-center gap-1.5';
+            document.getElementById('filter-all').className = state.activeFilter === 'all' ? active : inactive;
+            document.getElementById('filter-acc1').className = state.activeFilter === 'acc1' ? active : inactive;
+            document.getElementById('filter-acc2').className = state.activeFilter === 'acc2' ? active : inactive;
         }
 
-        function matchesFilter(itemAccount) {
-            return state.activeFilter === 'all' || state.activeFilter === itemAccount;
+        function matchesFilter(acc) {
+            return state.activeFilter === 'all' || state.activeFilter === acc;
         }
 
-        // ==========================================
-        // 4. WEER & NEERSLAG (OPEN-METEO LIVE API)
-        // ==========================================
+        // Weer (Open-Meteo)
         function getWeatherInfoFromWMO(code) {
             if (code === 0) return { icon: '☀️', desc: 'Onbewolkt' };
-            if (code === 1) return { icon: '🌤️', desc: 'Licht bewolkt' };
-            if (code === 2) return { icon: '⛅', desc: 'Half bewolkt' };
+            if (code <= 2) return { icon: '⛅', desc: 'Half bewolkt' };
             if (code === 3) return { icon: '☁️', desc: 'Bewolkt' };
             if (code === 45 || code === 48) return { icon: '🌫️', desc: 'Mist' };
             if ([51, 53, 55, 56, 57].includes(code)) return { icon: '🌦️', desc: 'Motregen' };
             if ([61, 63, 65, 66, 67, 80, 81, 82].includes(code)) return { icon: '🌧️', desc: 'Regen' };
-            if ([71, 73, 75, 77, 85, 86].includes(code)) return { icon: '❄️', desc: 'Sneeuw' };
-            if ([95, 96, 99].includes(code)) return { icon: '⛈️', desc: 'Onweer' };
             return { icon: '⛅', desc: 'Wisselvallig' };
         }
 
         async function searchWeatherCity(e) {
             e.preventDefault();
             const input = document.getElementById('weather-city-input');
-            const query = input.value.trim();
-            if (!query) return;
-
+            const q = input.value.trim();
+            if (!q) return;
             try {
-                const res = await fetch(`https://geocoding-api.open-meteo.com/v1/search?name=${encodeURIComponent(query)}&count=1&language=nl&format=json`);
+                const res = await fetch(`https://geocoding-api.open-meteo.com/v1/search?name=${encodeURIComponent(q)}&count=1&language=nl&format=json`);
                 const data = await res.json();
-                if (!data.results || data.results.length === 0) {
-                    showToast(`Plaats "${query}" niet gevonden.`, 'error');
-                    return;
-                }
+                if (!data.results?.length) return showToast(`Plaats "${q}" niet gevonden.`, 'error');
                 const place = data.results[0];
-                state.weatherLocation = {
-                    name: place.name,
-                    lat: place.latitude,
-                    lon: place.longitude
-                };
+                state.weatherLocation = { name: place.name, lat: place.latitude, lon: place.longitude };
                 saveState();
                 input.value = '';
                 fetchWeatherData();
-                showToast(`Weerlocatie ingesteld op ${place.name}`, 'success');
-            } catch (err) {
-                showToast('Kon plaats niet opzoeken. Controleer je verbinding.', 'error');
-            }
+            } catch { showToast('Kon plaats niet opzoeken.', 'error'); }
         }
 
         async function fetchWeatherData() {
             const { name, lat, lon } = state.weatherLocation;
             document.getElementById('weather-city-badge').textContent = name;
-
             try {
                 const url = `https://api.open-meteo.com/v1/forecast?latitude=${lat}&longitude=${lon}&current=temperature_2m,apparent_temperature,precipitation,weather_code,wind_speed_10m&hourly=temperature_2m,precipitation_probability,precipitation,weather_code&timezone=auto&forecast_days=2`;
-                const res = await fetch(url);
-                const data = await res.json();
-
-                if (!data || !data.current) throw new Error('Ongeldige weersdata');
-
-                // Actueel weer bijwerken
+                const data = await (await fetch(url)).json();
                 const cur = data.current;
                 const wmo = getWeatherInfoFromWMO(cur.weather_code);
                 document.getElementById('wc-icon').textContent = wmo.icon;
@@ -764,128 +723,79 @@
                 document.getElementById('wc-precip').textContent = `${cur.precipitation.toFixed(1)} mm`;
                 document.getElementById('wc-wind').textContent = `${Math.round(cur.wind_speed_10m)} km/u`;
 
-                // Urenoverzicht voor de komende 20 uur samenstellen vanaf het huidige uur
                 const nowMs = Date.now();
                 const times = data.hourly.time;
-                let startIndex = 0;
+                let start = 0;
                 for (let i = 0; i < times.length; i++) {
-                    if (new Date(times[i]).getTime() >= nowMs - 3500000) {
-                        startIndex = i;
-                        break;
-                    }
+                    if (new Date(times[i]).getTime() >= nowMs - 3500000) { start = i; break; }
                 }
-
-                const sliceCount = 20;
-                const hourlyContainer = document.getElementById('weather-hourly-scroll');
                 let html = '';
-
-                for (let i = startIndex; i < Math.min(startIndex + sliceCount, times.length); i++) {
-                    const tDate = new Date(times[i]);
-                    const isFirst = i === startIndex;
-                    const hourLabel = isFirst ? 'Nu' : tDate.toLocaleTimeString('nl-NL', { hour: '2-digit', minute: '2-digit' });
+                for (let i = start; i < Math.min(start + 20, times.length); i++) {
+                    const dt = new Date(times[i]);
+                    const label = i === start ? 'Nu' : dt.toLocaleTimeString('nl-NL', { hour: '2-digit', minute: '2-digit' });
                     const temp = Math.round(data.hourly.temperature_2m[i]);
                     const prob = data.hourly.precipitation_probability[i] ?? 0;
                     const mm = data.hourly.precipitation[i] ?? 0;
                     const hWmo = getWeatherInfoFromWMO(data.hourly.weather_code[i]);
-
-                    // Visuele hoogte voor neerslagbalkje (max 4mm = 100% hoogte van 32px)
-                    const barHeightPct = mm > 0 ? Math.min(100, Math.max(16, (mm / 3.5) * 100)) : 4;
-                    const barColor = mm > 0 ? 'bg-sky-500 dark:bg-sky-400' : 'bg-slate-200 dark:bg-slate-700';
-
+                    const barPct = mm > 0 ? Math.min(100, Math.max(16, (mm / 3.5) * 100)) : 4;
                     html += `
-                        <div class="flex-shrink-0 w-[68px] p-2.5 rounded-xl border ${isFirst ? 'bg-sky-50/80 dark:bg-sky-950/40 border-sky-300 dark:border-sky-700' : 'bg-slate-50/70 dark:bg-slate-800/50 border-slate-200/70 dark:border-slate-700/60'} flex flex-col items-center justify-between text-center">
-                            <span class="text-[11px] font-semibold ${isFirst ? 'text-sky-700 dark:text-sky-300' : 'text-slate-500 dark:text-slate-400'}">${hourLabel}</span>
-                            <span class="text-xl my-1" title="${hWmo.desc}">${hWmo.icon}</span>
-                            <span class="text-xs font-bold text-slate-900 dark:text-white">${temp}°</span>
-                            
-                            <!-- Neerslagkans & visueel mm balkje -->
+                        <div class="flex-shrink-0 w-[68px] p-2.5 rounded-xl border bg-slate-50/70 dark:bg-slate-800/50 border-slate-200/70 dark:border-slate-700/60 flex flex-col items-center text-center">
+                            <span class="text-[11px] font-semibold text-slate-500">${label}</span>
+                            <span class="text-xl my-1">${hWmo.icon}</span>
+                            <span class="text-xs font-bold">${temp}°</span>
                             <div class="w-full mt-2 pt-1.5 border-t border-slate-200/70 dark:border-slate-700/60 flex flex-col items-center">
-                                <span class="text-[10px] font-semibold ${prob >= 40 ? 'text-sky-600 dark:text-sky-400' : 'text-slate-400'}">${prob}%</span>
-                                <div class="w-4 h-7 bg-slate-200/60 dark:bg-slate-700/40 rounded-md flex items-end justify-center overflow-hidden my-1">
-                                    <div class="w-full ${barColor} rounded-t transition-all" style="height: ${barHeightPct}%"></div>
+                                <span class="text-[10px] font-semibold text-sky-600">${prob}%</span>
+                                <div class="w-4 h-7 bg-slate-200/60 dark:bg-slate-700/40 rounded-md flex items-end overflow-hidden my-1">
+                                    <div class="w-full ${mm > 0 ? 'bg-sky-500' : 'bg-slate-300'}" style="height:${barPct}%"></div>
                                 </div>
-                                <span class="text-[10px] text-slate-500 dark:text-slate-400 font-medium">${mm.toFixed(1)}<span class="text-[9px]">mm</span></span>
+                                <span class="text-[10px] text-slate-500">${mm.toFixed(1)}mm</span>
                             </div>
-                        </div>
-                    `;
+                        </div>`;
                 }
-                hourlyContainer.innerHTML = html;
-            } catch (err) {
-                document.getElementById('weather-hourly-scroll').innerHTML = `
-                    <div class="text-xs text-rose-500 py-4">Kon live weergegevens tijdelijk niet ophalen. Klik op verversen om opnieuw te proberen.</div>
-                `;
+                document.getElementById('weather-hourly-scroll').innerHTML = html;
+            } catch {
+                document.getElementById('weather-hourly-scroll').innerHTML = `<div class="text-xs text-rose-500 py-4">Kon weergegevens niet ophalen.</div>`;
             }
         }
 
-        // ==========================================
-        // 5. DEADLINES TRACKER
-        // ==========================================
+        // Deadlines & Urgentie
         function getDeadlineUrgency(datetimeStr, done) {
-            if (done) {
-                return { label: 'Voltooid', cls: 'bg-slate-100 text-slate-500 dark:bg-slate-800 dark:text-slate-400' };
-            }
-            const now = new Date();
-            const target = new Date(datetimeStr);
-            const diffMs = target - now;
-            const diffHours = diffMs / (1000 * 60 * 60);
+            if (!datetimeStr) return { label: 'Geen deadline', cls: 'bg-slate-100 text-slate-500 dark:bg-slate-800' };
+            if (done) return { label: 'Voltooid', cls: 'bg-slate-100 text-slate-500 dark:bg-slate-800' };
+            const diffMs = new Date(datetimeStr) - new Date();
+            const diffHours = diffMs / 3600000;
             const diffDays = Math.ceil(diffHours / 24);
-
-            if (diffMs < 0) {
-                return { label: 'Verstreken!', cls: 'bg-rose-100 text-rose-700 dark:bg-rose-950/90 dark:text-rose-300 border border-rose-300 dark:border-rose-800' };
-            }
-            if (diffHours <= 24) {
-                const hrs = Math.max(1, Math.floor(diffHours));
-                return { label: `Vandaag (${hrs}u)`, cls: 'bg-rose-100 text-rose-700 dark:bg-rose-950/90 dark:text-rose-300 font-bold' };
-            }
-            if (diffDays <= 3) {
-                return { label: `Over ${diffDays} dagen`, cls: 'bg-amber-100 text-amber-800 dark:bg-amber-950/80 dark:text-amber-300' };
-            }
-            return { label: `Over ${diffDays} dagen`, cls: 'bg-emerald-100 text-emerald-700 dark:bg-emerald-950/80 dark:text-emerald-300' };
+            if (diffMs < 0) return { label: 'Verstreken!', cls: 'bg-rose-100 text-rose-700 dark:bg-rose-950 dark:text-rose-300' };
+            if (diffHours <= 24) return { label: `Vandaag (${Math.max(1, Math.floor(diffHours))}u)`, cls: 'bg-rose-100 text-rose-700 dark:bg-rose-950 dark:text-rose-300 font-bold' };
+            if (diffDays <= 3) return { label: `Over ${diffDays}d`, cls: 'bg-amber-100 text-amber-800 dark:bg-amber-950 dark:text-amber-300' };
+            return { label: `Over ${diffDays}d`, cls: 'bg-emerald-100 text-emerald-700 dark:bg-emerald-950 dark:text-emerald-300' };
         }
 
         function renderDeadlines() {
             const container = document.getElementById('deadlines-list');
             const filtered = state.deadlines
                 .filter(d => matchesFilter(d.account))
-                .sort((a, b) => {
-                    if (a.done !== b.done) return a.done ? 1 : -1;
-                    return new Date(a.datetime) - new Date(b.datetime);
-                });
-
-            if (filtered.length === 0) {
-                container.innerHTML = `<div class="text-xs text-slate-400 text-center py-8">Geen deadlines voor deze weergave.</div>`;
+                .sort((a, b) => (a.done !== b.done ? (a.done ? 1 : -1) : new Date(a.datetime) - new Date(b.datetime)));
+            if (!filtered.length) {
+                container.innerHTML = `<div class="text-xs text-slate-400 text-center py-8">Geen deadlines.</div>`;
                 return;
             }
-
             container.innerHTML = filtered.map(dl => {
                 const urg = getDeadlineUrgency(dl.datetime, dl.done);
                 const dt = new Date(dl.datetime);
-                const formattedDate = dt.toLocaleDateString('nl-NL', { day: 'numeric', month: 'short' }) + ' ' + dt.toLocaleTimeString('nl-NL', { hour: '2-digit', minute: '2-digit' });
-
+                const label = `${dt.toLocaleDateString('nl-NL', { day: 'numeric', month: 'short' })} ${dt.toLocaleTimeString('nl-NL', { hour: '2-digit', minute: '2-digit' })}`;
                 return `
-                    <div class="group flex items-center justify-between gap-3 p-3 rounded-xl border ${dl.done ? 'bg-slate-50/60 dark:bg-slate-800/30 border-slate-200/50 dark:border-slate-800 opacity-60' : 'bg-slate-50/90 dark:bg-slate-800/60 border-slate-200/80 dark:border-slate-700/70'} transition">
+                    <div class="group flex items-center justify-between gap-3 p-3 rounded-xl border ${dl.done ? 'opacity-60' : ''} bg-slate-50/90 dark:bg-slate-800/60 border-slate-200/80 dark:border-slate-700/70">
                         <div class="flex items-start gap-2.5 min-w-0">
-                            <button onclick="toggleDeadline('${dl.id}')" class="mt-0.5 w-4 h-4 rounded-md border flex-shrink-0 flex items-center justify-center transition ${dl.done ? 'bg-emerald-500 border-emerald-500 text-white' : 'border-slate-300 dark:border-slate-600 hover:border-rose-500'}">
-                                ${dl.done ? '✓' : ''}
-                            </button>
+                            <button onclick="toggleDeadline('${dl.id}')" class="mt-0.5 w-4 h-4 rounded-md border flex items-center justify-center ${dl.done ? 'bg-emerald-500 border-emerald-500 text-white' : 'border-slate-300'}">${dl.done ? '✓' : ''}</button>
                             <div class="min-w-0">
-                                <div class="text-xs font-semibold text-slate-900 dark:text-white truncate ${dl.done ? 'line-through' : ''}">${escapeHtml(dl.title)}</div>
-                                <div class="flex flex-wrap items-center gap-1.5 mt-1">
-                                    ${getAccountBadge(dl.account)}
-                                    <span class="text-[11px] text-slate-500 dark:text-slate-400">${formattedDate}</span>
-                                </div>
+                                <div class="text-xs font-semibold truncate ${dl.done ? 'line-through' : ''}">${escapeHtml(dl.title)}</div>
+                                <div class="flex items-center gap-1.5 mt-1">${getAccountBadge(dl.account)}<span class="text-[11px] text-slate-500">${label}</span></div>
                             </div>
                         </div>
-                        <div class="flex items-center gap-1.5 flex-shrink-0">
-                            <span class="text-[11px] font-semibold px-2.5 py-1 rounded-lg whitespace-nowrap ${urg.cls}">${urg.label}</span>
-                            <button onclick="deleteDeadline('${dl.id}')" class="opacity-0 group-hover:opacity-100 p-1 text-slate-400 hover:text-rose-500 transition" title="Verwijder">
-                                <i data-lucide="trash-2" class="w-3.5 h-3.5"></i>
-                            </button>
-                        </div>
-                    </div>
-                `;
+                        <span class="text-[11px] font-semibold px-2.5 py-1 rounded-lg whitespace-nowrap ${urg.cls}">${urg.label}</span>
+                    </div>`;
             }).join('');
-            lucide.createIcons();
         }
 
         function addDeadline(e) {
@@ -894,14 +804,7 @@
             const datetime = document.getElementById('dl-date').value;
             const account = document.getElementById('dl-account').value;
             if (!title || !datetime) return;
-
-            state.deadlines.push({
-                id: 'dl_' + Date.now(),
-                title,
-                datetime,
-                account,
-                done: false
-            });
+            state.deadlines.push({ id: 'dl_' + Date.now(), title, datetime, account, done: false });
             saveState();
             document.getElementById('dl-title').value = '';
             toggleForm('deadline-form');
@@ -910,105 +813,44 @@
         }
 
         function toggleDeadline(id) {
-            const item = state.deadlines.find(d => d.id === id);
-            if (item) {
-                item.done = !item.done;
-                saveState();
-                renderDeadlines();
-            }
+            const d = state.deadlines.find(x => x.id === id);
+            if (d) { d.done = !d.done; saveState(); renderDeadlines(); }
         }
 
-        function deleteDeadline(id) {
-            state.deadlines = state.deadlines.filter(d => d.id !== id);
-            saveState();
-            renderDeadlines();
-        }
-
-        // ==========================================
-        // 6. GECOMBINEERDE AGENDA
-        // ==========================================
+        // Agenda
         function renderAgenda() {
             const container = document.getElementById('agenda-list');
-            const todayStr = getOffsetDateStr(0);
-            const tomorrowStr = getOffsetDateStr(1);
-
-            const filtered = state.agenda
-                .filter(a => matchesFilter(a.account))
-                .sort((a, b) => (a.date + a.time).localeCompare(b.date + b.time));
-
-            if (filtered.length === 0) {
-                container.innerHTML = `<div class="text-xs text-slate-400 text-center py-10">Geen afspraken gepland.</div>`;
-                return;
-            }
-
-            container.innerHTML = filtered.map(item => {
-                const isAcc1 = item.account === 'acc1';
-                const barColor = isAcc1 ? 'bg-blue-500' : 'bg-emerald-500';
-                let dayBadge = item.date;
-                if (item.date === todayStr) dayBadge = 'Vandaag';
-                else if (item.date === tomorrowStr) dayBadge = 'Morgen';
-                else {
-                    const d = new Date(item.date);
-                    if (!isNaN(d)) dayBadge = d.toLocaleDateString('nl-NL', { weekday: 'short', day: 'numeric', month: 'short' });
-                }
-
-                return `
-                    <div class="group relative flex items-start gap-3 p-3 rounded-xl bg-slate-50/90 dark:bg-slate-800/60 border border-slate-200/70 dark:border-slate-700/60 hover:border-slate-300 dark:hover:border-slate-600 transition">
-                        <div class="w-1 self-stretch rounded-full ${barColor}"></div>
-                        <div class="w-14 flex-shrink-0">
-                            <div class="text-xs font-bold text-slate-900 dark:text-white">${escapeHtml(item.time)}</div>
-                            <div class="text-[10px] font-medium text-slate-500 dark:text-slate-400">${escapeHtml(dayBadge)}</div>
-                        </div>
-                        <div class="flex-1 min-w-0">
-                            <div class="text-xs font-semibold text-slate-900 dark:text-white leading-snug">${escapeHtml(item.title)}</div>
-                            <div class="flex flex-wrap items-center gap-2 mt-1.5">
-                                ${getAccountBadge(item.account)}
-                                ${item.location ? `<span class="text-[11px] text-slate-500 dark:text-slate-400 truncate">📍 ${escapeHtml(item.location)}</span>` : ''}
-                            </div>
-                        </div>
-                        <button onclick="deleteAgendaItem('${item.id}')" class="opacity-0 group-hover:opacity-100 p-1 text-slate-400 hover:text-rose-500 transition" title="Verwijder afspraak">
-                            <i data-lucide="x" class="w-3.5 h-3.5"></i>
-                        </button>
+            const filtered = state.agenda.filter(a => matchesFilter(a.account)).sort((a, b) => (a.date + a.time).localeCompare(b.date + b.time));
+            container.innerHTML = filtered.length ? filtered.map(item => `
+                <div class="flex items-start gap-3 p-3 rounded-xl bg-slate-50/90 dark:bg-slate-800/60 border border-slate-200/70 dark:border-slate-700/60">
+                    <div class="w-1 self-stretch rounded-full ${item.account === 'acc1' ? 'bg-blue-500' : 'bg-emerald-500'}"></div>
+                    <div class="w-14 flex-shrink-0">
+                        <div class="text-xs font-bold">${escapeHtml(item.time)}</div>
+                        <div class="text-[10px] text-slate-500">${escapeHtml(item.date)}</div>
                     </div>
-                `;
-            }).join('');
-            lucide.createIcons();
+                    <div class="flex-1 min-w-0">
+                        <div class="text-xs font-semibold truncate">${escapeHtml(item.title)}</div>
+                        <div class="flex items-center gap-2 mt-1">${getAccountBadge(item.account)}${item.location ? `<span class="text-[11px] text-slate-500 truncate">📍 ${escapeHtml(item.location)}</span>` : ''}</div>
+                    </div>
+                </div>`).join('') : `<div class="text-xs text-slate-400 text-center py-10">Geen afspraken.</div>`;
         }
 
         function addAgendaItem(e) {
             e.preventDefault();
-            const title = document.getElementById('ag-title').value.trim();
-            const date = document.getElementById('ag-date').value;
-            const time = document.getElementById('ag-time').value;
-            const location = document.getElementById('ag-loc').value.trim();
-            const account = document.getElementById('ag-account').value;
-            if (!title || !date || !time) return;
-
             state.agenda.push({
                 id: 'ag_' + Date.now(),
-                title,
-                date,
-                time,
-                location,
-                account
+                title: document.getElementById('ag-title').value.trim(),
+                date: document.getElementById('ag-date').value,
+                time: document.getElementById('ag-time').value,
+                location: document.getElementById('ag-loc').value.trim(),
+                account: document.getElementById('ag-account').value
             });
             saveState();
-            document.getElementById('ag-title').value = '';
-            document.getElementById('ag-loc').value = '';
             toggleForm('agenda-form');
             renderAgenda();
-            showToast('Afspraak toegevoegd aan agenda', 'success');
         }
 
-        function deleteAgendaItem(id) {
-            state.agenda = state.agenda.filter(a => a.id !== id);
-            saveState();
-            renderAgenda();
-        }
-
-        // ==========================================
-        // 7. GECOMBINEERDE MAILS
-        // ==========================================
+        // Mails
         function toggleShowHandledMails() {
             state.showHandledMails = !state.showHandledMails;
             document.getElementById('toggle-handled-btn').textContent = state.showHandledMails ? 'Verberg afgehandeld' : 'Toon afgehandeld';
@@ -1017,279 +859,271 @@
 
         function renderMails() {
             const container = document.getElementById('mails-list');
-            const matchingAccount = state.mails.filter(m => matchesFilter(m.account));
-            const unreadCount = matchingAccount.filter(m => !m.handled).length;
-            document.getElementById('unread-mail-count').textContent = unreadCount;
-
-            const visibleMails = matchingAccount.filter(m => state.showHandledMails || !m.handled);
-
-            if (visibleMails.length === 0) {
-                container.innerHTML = `
-                    <div class="text-center py-12 space-y-1">
-                        <div class="text-2xl">🎉</div>
-                        <div class="text-xs font-semibold text-slate-700 dark:text-slate-300">Inbox helemaal bijgewerkt!</div>
-                        <div class="text-[11px] text-slate-400">Geen ongelezen belangrijke e-mails.</div>
-                    </div>
-                `;
-                return;
-            }
-
-            container.innerHTML = visibleMails.map(mail => `
-                <div class="p-3 rounded-xl border transition ${mail.handled ? 'bg-slate-50/40 dark:bg-slate-800/20 border-slate-200/50 dark:border-slate-800 opacity-60' : 'bg-slate-50/90 dark:bg-slate-800/60 border-slate-200/70 dark:border-slate-700/60 hover:border-indigo-300 dark:hover:border-indigo-700'}">
+            const matching = state.mails.filter(m => matchesFilter(m.account));
+            document.getElementById('unread-mail-count').textContent = matching.filter(m => !m.handled).length;
+            const visible = matching.filter(m => state.showHandledMails || !m.handled);
+            container.innerHTML = visible.length ? visible.map(mail => `
+                <div class="p-3 rounded-xl border ${mail.handled ? 'opacity-60' : ''} bg-slate-50/90 dark:bg-slate-800/60 border-slate-200/70 dark:border-slate-700/60">
                     <div class="flex items-center justify-between gap-2 mb-1">
-                        <div class="flex items-center gap-2 min-w-0">
-                            ${getAccountBadge(mail.account)}
-                            <span class="text-xs font-bold text-slate-900 dark:text-white truncate">${escapeHtml(mail.sender)}</span>
-                        </div>
-                        <span class="text-[10px] text-slate-400 flex-shrink-0">${escapeHtml(mail.time)}</span>
+                        <div class="flex items-center gap-2 min-w-0">${getAccountBadge(mail.account)}<span class="text-xs font-bold truncate">${escapeHtml(mail.sender)}</span></div>
+                        <span class="text-[10px] text-slate-400">${escapeHtml(mail.time)}</span>
                     </div>
-                    <div class="text-xs font-semibold text-slate-800 dark:text-slate-200 leading-snug">${escapeHtml(mail.subject)}</div>
-                    ${mail.snippet ? `<div class="text-[11px] text-slate-500 dark:text-slate-400 truncate mt-0.5">${escapeHtml(mail.snippet)}</div>` : ''}
-                    <div class="flex justify-end mt-2">
-                        <button onclick="toggleMailHandled('${mail.id}')" class="text-[11px] font-semibold px-2.5 py-1 rounded-lg ${mail.handled ? 'bg-slate-200 dark:bg-slate-700 text-slate-700 dark:text-slate-300' : 'bg-indigo-50 dark:bg-indigo-950/80 text-indigo-600 dark:text-indigo-300 hover:bg-indigo-100'} transition flex items-center gap-1">
-                            <i data-lucide="${mail.handled ? 'rotate-ccw' : 'check'}" class="w-3 h-3"></i>
-                            ${mail.handled ? 'Zet terug op ongelezen' : 'Markeer afgehandeld'}
-                        </button>
-                    </div>
-                </div>
-            `).join('');
-            lucide.createIcons();
+                    <div class="text-xs font-semibold">${escapeHtml(mail.subject)}</div>
+                    <button onclick="toggleMailHandled('${mail.id}')" class="mt-2 text-[11px] font-semibold text-indigo-600 dark:text-indigo-400">${mail.handled ? 'Zet terug' : 'Markeer afgehandeld'}</button>
+                </div>`).join('') : `<div class="text-xs text-slate-400 text-center py-10">Inbox bijgewerkt.</div>`;
         }
 
         function toggleMailHandled(id) {
-            const m = state.mails.find(item => item.id === id);
-            if (m) {
-                m.handled = !m.handled;
-                saveState();
-                renderMails();
-            }
+            const m = state.mails.find(x => x.id === id);
+            if (m) { m.handled = !m.handled; saveState(); renderMails(); }
         }
 
-        // ==========================================
-        // 8. GECOMBINEERDE TAKENLIJST
-        // ==========================================
+        // Taken (MET DEADLINES)
         function renderTasks() {
             const container = document.getElementById('tasks-list');
             const filtered = state.tasks
                 .filter(t => matchesFilter(t.account))
-                .sort((a, b) => (a.done === b.done ? 0 : a.done ? 1 : -1));
-
+                .sort((a, b) => {
+                    if (a.done !== b.done) return a.done ? 1 : -1;
+                    const da = a.dueDate ? new Date(a.dueDate).getTime() : Number.MAX_SAFE_INTEGER;
+                    const db = b.dueDate ? new Date(b.dueDate).getTime() : Number.MAX_SAFE_INTEGER;
+                    return da - db;
+                });
             const openCount = filtered.filter(t => !t.done).length;
             document.getElementById('tasks-counter-text').textContent = `${openCount} openstaande ${openCount === 1 ? 'taak' : 'taken'}`;
 
-            if (filtered.length === 0) {
-                container.innerHTML = `<div class="text-xs text-slate-400 text-center py-10">Geen taken gevonden. Voeg hierboven een taak toe!</div>`;
-                return;
-            }
-
-            container.innerHTML = filtered.map(task => `
-                <div class="group flex items-center justify-between gap-2.5 p-2.5 rounded-xl border ${task.done ? 'bg-slate-50/40 dark:bg-slate-800/20 border-slate-200/40 dark:border-slate-800/60 opacity-60' : 'bg-slate-50/90 dark:bg-slate-800/60 border-slate-200/70 dark:border-slate-700/60'} transition">
-                    <label class="flex items-center gap-2.5 flex-1 min-w-0 cursor-pointer">
-                        <input type="checkbox" ${task.done ? 'checked' : ''} onchange="toggleTask('${task.id}')" class="w-4 h-4 rounded text-emerald-600 focus:ring-0 cursor-pointer">
-                        <span class="text-xs font-medium text-slate-800 dark:text-slate-200 truncate ${task.done ? 'line-through text-slate-400' : ''}">${escapeHtml(task.text)}</span>
-                    </label>
-                    <div class="flex items-center gap-1.5 flex-shrink-0">
-                        ${getAccountBadge(task.account)}
-                        <button onclick="deleteTask('${task.id}')" class="opacity-0 group-hover:opacity-100 p-1 text-slate-400 hover:text-rose-500 transition">
-                            <i data-lucide="x" class="w-3.5 h-3.5"></i>
-                        </button>
-                    </div>
-                </div>
-            `).join('');
+            container.innerHTML = filtered.length ? filtered.map(task => {
+                const urg = getDeadlineUrgency(task.dueDate, task.done);
+                const dueText = task.dueDate
+                    ? new Date(task.dueDate).toLocaleDateString('nl-NL', { day: 'numeric', month: 'short' }) + ' ' + new Date(task.dueDate).toLocaleTimeString('nl-NL', { hour: '2-digit', minute: '2-digit' })
+                    : '';
+                return `
+                    <div class="group flex items-start justify-between gap-2.5 p-2.5 rounded-xl border ${task.done ? 'opacity-60' : ''} bg-slate-50/90 dark:bg-slate-800/60 border-slate-200/70 dark:border-slate-700/60">
+                        <label class="flex items-start gap-2.5 flex-1 min-w-0 cursor-pointer">
+                            <input type="checkbox" ${task.done ? 'checked' : ''} onchange="toggleTask('${task.id}')" class="mt-0.5 w-4 h-4 rounded text-emerald-600">
+                            <div class="min-w-0">
+                                <div class="text-xs font-medium truncate ${task.done ? 'line-through text-slate-400' : ''}">${escapeHtml(task.text)}</div>
+                                <div class="flex flex-wrap items-center gap-1.5 mt-1">
+                                    ${getAccountBadge(task.account)}
+                                    ${task.dueDate ? `<span class="text-[10px] font-semibold px-2 py-0.5 rounded-md ${urg.cls}">${urg.label} · ${dueText}</span>` : ''}
+                                </div>
+                            </div>
+                        </label>
+                        <button onclick="deleteTask('${task.id}')" class="opacity-0 group-hover:opacity-100 p-1 text-slate-400 hover:text-rose-500"><i data-lucide="x" class="w-3.5 h-3.5"></i></button>
+                    </div>`;
+            }).join('') : `<div class="text-xs text-slate-400 text-center py-10">Geen taken.</div>`;
             lucide.createIcons();
         }
 
         function addTask(e) {
             e.preventDefault();
-            const input = document.getElementById('new-task-input');
+            const text = document.getElementById('new-task-input').value.trim();
             const account = document.getElementById('new-task-account').value;
-            const text = input.value.trim();
+            const dueDate = document.getElementById('new-task-due').value || '';
             if (!text) return;
-
-            state.tasks.unshift({
-                id: 't_' + Date.now(),
-                text,
-                account,
-                done: false
-            });
-            input.value = '';
+            state.tasks.unshift({ id: 't_' + Date.now(), text, account, dueDate, done: false });
+            document.getElementById('new-task-input').value = '';
+            document.getElementById('new-task-due').value = '';
             saveState();
             renderTasks();
         }
 
         function toggleTask(id) {
-            const t = state.tasks.find(item => item.id === id);
-            if (t) {
-                t.done = !t.done;
-                saveState();
-                renderTasks();
-            }
+            const t = state.tasks.find(x => x.id === id);
+            if (t) { t.done = !t.done; saveState(); renderTasks(); }
         }
 
         function deleteTask(id) {
-            state.tasks = state.tasks.filter(t => t.id !== id);
+            state.tasks = state.tasks.filter(x => x.id !== id);
             saveState();
             renderTasks();
         }
 
         function clearCompletedTasks() {
-            state.tasks = state.tasks.filter(t => !t.done);
+            state.tasks = state.tasks.filter(x => !x.done);
             saveState();
             renderTasks();
         }
 
-        // ==========================================
-        // 9. HABIT TRACKER (WEEKOVERZICHT & STREAK)
-        // ==========================================
+        // Financiën Sheet (Google Spreadsheets GViz CSV)
+        function extractSheetId(input) {
+            const m = (input || '').match(/\/spreadsheets\/d\/([a-zA-Z0-9-_]+)/);
+            return m ? m[1] : (input || '').trim();
+        }
+
+        function openSheetModal() {
+            document.getElementById('input-sheet-id').value = state.financeConfig.sheetId || '';
+            document.getElementById('input-sheet-tab').value = state.financeConfig.tabName || '';
+            document.getElementById('input-sheet-budget').value = state.financeConfig.monthlyBudget || 2500;
+            const m = document.getElementById('sheet-modal');
+            m.classList.remove('hidden'); m.classList.add('flex');
+        }
+
+        function closeSheetModal() {
+            const m = document.getElementById('sheet-modal');
+            m.classList.add('hidden'); m.classList.remove('flex');
+        }
+
+        async function saveAndSyncSheet() {
+            state.financeConfig.sheetId = extractSheetId(document.getElementById('input-sheet-id').value);
+            state.financeConfig.tabName = document.getElementById('input-sheet-tab').value.trim();
+            state.financeConfig.monthlyBudget = Number(document.getElementById('input-sheet-budget').value) || 2500;
+            saveState();
+            closeSheetModal();
+            await fetchFinanceSheet();
+        }
+
+        function parseSimpleCsvLine(line) {
+            const out = [];
+            let cur = '', inQuotes = false;
+            for (let i = 0; i < line.length; i++) {
+                const ch = line[i];
+                if (ch === '"') inQuotes = !inQuotes;
+                else if (ch === ',' && !inQuotes) { out.push(cur.trim()); cur = ''; }
+                else cur += ch;
+            }
+            out.push(cur.trim());
+            return out;
+        }
+
+        async function fetchFinanceSheet() {
+            const { sheetId, tabName } = state.financeConfig;
+            if (!sheetId) { renderFinance(); return; }
+            const sheetParam = tabName ? `&sheet=${encodeURIComponent(tabName)}` : '';
+            const url = `https://docs.google.com/spreadsheets/d/${encodeURIComponent(sheetId)}/gviz/tq?tqx=out:csv${sheetParam}`;
+            try {
+                const csv = await (await fetch(url)).text();
+                const lines = csv.split(/\r?\n/).filter(Boolean).slice(1);
+                const rows = lines.map(line => {
+                    const [date, desc, type, amountRaw] = parseSimpleCsvLine(line);
+                    const amount = Math.abs(Number(String(amountRaw || '0').replace(',', '.').replace(/[^\d.-]/g, '')) || 0);
+                    return { date: date || '', desc: desc || '', type: (type || 'uitgave').toLowerCase(), amount };
+                }).filter(r => r.desc && r.amount > 0);
+
+                state.financeConfig.rows = rows;
+                state.financeConfig.lastSynced = new Date().toLocaleTimeString('nl-NL', { hour: '2-digit', minute: '2-digit' });
+                saveState();
+                renderFinance();
+                showToast('Finance Sheet gesynchroniseerd!', 'success');
+            } catch {
+                showToast('Kon Finance Sheet niet laden. Controleer deelrechten (viewer).', 'error');
+                renderFinance();
+            }
+        }
+
+        function renderFinance() {
+            const cfg = state.financeConfig;
+            const rows = cfg.rows || [];
+            const income = rows.filter(r => r.type.includes('ink')).reduce((s, r) => s + r.amount, 0);
+            const expenses = rows.filter(r => !r.type.includes('ink')).reduce((s, r) => s + r.amount, 0);
+            const balance = income - expenses;
+            const budget = Number(cfg.monthlyBudget) || 2500;
+            const remaining = Math.max(0, budget - expenses);
+            const pct = Math.min(100, Math.round((expenses / budget) * 100));
+
+            document.getElementById('fin-balance').textContent = formatEuro(balance);
+            document.getElementById('fin-income').textContent = formatEuro(income);
+            document.getElementById('fin-expenses').textContent = formatEuro(expenses);
+            document.getElementById('fin-remaining').textContent = formatEuro(remaining);
+            document.getElementById('fin-budget-pct').textContent = `${pct}%`;
+            document.getElementById('fin-budget-bar').style.width = `${pct}%`;
+
+            const badge = document.getElementById('finance-status-badge');
+            if (cfg.sheetId) {
+                badge.textContent = 'Google Sheet gekoppeld';
+                badge.className = 'text-[11px] font-semibold px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-700';
+                document.getElementById('finance-updated-text').textContent = `Laatst bijgewerkt: ${cfg.lastSynced || 'nog niet gesynchroniseerd'}`;
+            } else {
+                badge.textContent = 'Voorbeelddata';
+                badge.className = 'text-[11px] font-semibold px-2 py-0.5 rounded-full bg-slate-100 text-slate-500';
+                document.getElementById('finance-updated-text').textContent = 'Koppel je Google Spreadsheet via Instellen';
+            }
+
+            document.getElementById('finance-rows-body').innerHTML = rows.slice(0, 8).map(r => {
+                const isInc = r.type.includes('ink');
+                return `
+                    <tr>
+                        <td class="py-2 pr-3 text-slate-500">${escapeHtml(r.date)}</td>
+                        <td class="py-2 px-3 font-medium">${escapeHtml(r.desc)}</td>
+                        <td class="py-2 px-3"><span class="px-2 py-0.5 rounded-full text-[10px] font-semibold ${isInc ? 'bg-emerald-100 text-emerald-700' : 'bg-rose-100 text-rose-700'}">${isInc ? 'Inkomen' : 'Uitgave'}</span></td>
+                        <td class="py-2 pl-3 text-right font-semibold ${isInc ? 'text-emerald-600' : 'text-rose-600'}">${isInc ? '+' : '-'}${formatEuro(r.amount)}</td>
+                    </tr>`;
+            }).join('');
+        }
+
+        // Habits
         function calculateStreak(historyObj) {
             let streak = 0;
-            const todayStr = getOffsetDateStr(0);
-            // Als vandaag al afgevinkt is tellen we vanaf vandaag terug, anders vanaf gisteren
-            let checkOffset = historyObj[todayStr] ? 0 : -1;
-            while (true) {
-                const dateKey = getOffsetDateStr(checkOffset);
-                if (historyObj && historyObj[dateKey]) {
-                    streak++;
-                    checkOffset--;
-                } else {
-                    break;
-                }
-            }
+            let offset = historyObj[getOffsetDateStr(0)] ? 0 : -1;
+            while (historyObj && historyObj[getOffsetDateStr(offset)]) { streak++; offset--; }
             return streak;
         }
 
         function renderHabits() {
             const week = getCurrentWeekDates();
             const todayIso = getOffsetDateStr(0);
-
-            // Tabelkop met dagen Ma t/m Zo
-            const thead = document.getElementById('habit-table-head');
-            thead.innerHTML = `
+            document.getElementById('habit-table-head').innerHTML = `
                 <th class="py-2.5 pr-4 font-semibold">Gewoonte</th>
-                ${week.map(d => `
-                    <th class="py-2.5 px-2 text-center">
-                        <div class="inline-flex flex-col items-center px-2.5 py-1 rounded-xl ${d.isToday ? 'bg-amber-100 dark:bg-amber-950/80 text-amber-700 dark:text-amber-300 font-bold' : ''}">
-                            <span>${d.label}</span>
-                            <span class="text-[10px] opacity-75">${d.dayNum}</span>
-                        </div>
-                    </th>
-                `).join('')}
+                ${week.map(d => `<th class="py-2.5 px-2 text-center"><div class="inline-flex flex-col items-center px-2.5 py-1 rounded-xl ${d.isToday ? 'bg-amber-100 text-amber-700 font-bold' : ''}"><span>${d.label}</span><span class="text-[10px] opacity-75">${d.dayNum}</span></div></th>`).join('')}
                 <th class="py-2.5 pl-3 text-center font-semibold">Streak</th>
-                <th class="py-2.5 w-8"></th>
-            `;
+                <th class="py-2.5 w-8"></th>`;
 
-            // Vandaag-score en voortgangsbalk bijwerken
-            const totalHabits = state.habits.length;
-            const doneToday = state.habits.filter(h => h.history && h.history[todayIso]).length;
-            document.getElementById('habit-today-score').textContent = `${doneToday}/${totalHabits}`;
-            const pct = totalHabits > 0 ? Math.round((doneToday / totalHabits) * 100) : 0;
-            document.getElementById('habit-progress-bar').style.width = `${pct}%`;
+            const total = state.habits.length;
+            const doneToday = state.habits.filter(h => h.history?.[todayIso]).length;
+            document.getElementById('habit-today-score').textContent = `${doneToday}/${total}`;
+            document.getElementById('habit-progress-bar').style.width = `${total ? Math.round((doneToday / total) * 100) : 0}%`;
 
-            // Tabelrijen
-            const tbody = document.getElementById('habit-table-body');
-            if (state.habits.length === 0) {
-                tbody.innerHTML = `<tr><td colspan="10" class="text-center py-8 text-xs text-slate-400">Nog geen gewoontes ingesteld. Voeg rechtsboven je eerste habit toe!</td></tr>`;
-                return;
-            }
-
-            tbody.innerHTML = state.habits.map(habit => {
+            document.getElementById('habit-table-body').innerHTML = state.habits.map(habit => {
                 const streak = calculateStreak(habit.history || {});
                 return `
-                    <tr class="group hover:bg-slate-50/80 dark:hover:bg-slate-800/40 transition">
-                        <td class="py-3 pr-4 font-medium text-slate-800 dark:text-slate-200">
-                            <div class="flex items-center gap-2.5">
-                                <span class="text-lg">${escapeHtml(habit.emoji || '✨')}</span>
-                                <span class="text-xs sm:text-sm font-semibold">${escapeHtml(habit.name)}</span>
-                            </div>
-                        </td>
+                    <tr>
+                        <td class="py-3 pr-4 font-semibold"><span class="mr-2">${escapeHtml(habit.emoji || '🎯')}</span>${escapeHtml(habit.name)}</td>
                         ${week.map(d => {
-                            const checked = habit.history && habit.history[d.iso];
-                            return `
-                                <td class="py-2.5 px-2 text-center">
-                                    <button onclick="toggleHabitDay('${habit.id}', '${d.iso}')" 
-                                        class="w-8 h-8 rounded-xl inline-flex items-center justify-center transition font-bold text-xs ${
-                                            checked
-                                                ? 'bg-emerald-500 text-white shadow-sm scale-100'
-                                                : d.isToday
-                                                    ? 'bg-amber-50 dark:bg-amber-950/40 border-2 border-dashed border-amber-400 dark:border-amber-600 text-transparent hover:border-emerald-500'
-                                                    : 'bg-slate-100 dark:bg-slate-800 text-transparent hover:bg-slate-200 dark:hover:bg-slate-700'
-                                        }" title="${d.iso}">
-                                        ✓
-                                    </button>
-                                </td>
-                            `;
+                            const checked = habit.history?.[d.iso];
+                            return `<td class="py-2.5 px-2 text-center"><button onclick="toggleHabitDay('${habit.id}', '${d.iso}')" class="w-8 h-8 rounded-xl font-bold text-xs ${checked ? 'bg-emerald-500 text-white' : 'bg-slate-100 dark:bg-slate-800 text-transparent'}">✓</button></td>`;
                         }).join('')}
-                        <td class="py-3 pl-3 text-center">
-                            <span class="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-xs font-bold ${streak > 0 ? 'bg-amber-100 dark:bg-amber-950/80 text-amber-700 dark:text-amber-300' : 'bg-slate-100 dark:bg-slate-800 text-slate-400'}">
-                                🔥 ${streak}d
-                            </span>
-                        </td>
-                        <td class="py-3 text-right">
-                            <button onclick="deleteHabit('${habit.id}')" class="opacity-0 group-hover:opacity-100 p-1.5 text-slate-400 hover:text-rose-500 transition" title="Verwijder gewoonte">
-                                <i data-lucide="trash-2" class="w-4 h-4"></i>
-                            </button>
-                        </td>
-                    </tr>
-                `;
+                        <td class="py-3 pl-3 text-center"><span class="px-2.5 py-1 rounded-full text-xs font-bold bg-amber-100 text-amber-700">🔥 ${streak}d</span></td>
+                        <td></td>
+                    </tr>`;
             }).join('');
-            lucide.createIcons();
         }
 
         function toggleHabitDay(habitId, dateIso) {
-            const habit = state.habits.find(h => h.id === habitId);
-            if (!habit) return;
-            if (!habit.history) habit.history = {};
-            habit.history[dateIso] = !habit.history[dateIso];
-            if (!habit.history[dateIso]) delete habit.history[dateIso];
+            const h = state.habits.find(x => x.id === habitId);
+            if (!h) return;
+            h.history = h.history || {};
+            if (h.history[dateIso]) delete h.history[dateIso];
+            else h.history[dateIso] = true;
             saveState();
             renderHabits();
         }
 
         function addHabit(e) {
             e.preventDefault();
-            const emojiInput = document.getElementById('new-habit-emoji');
-            const nameInput = document.getElementById('new-habit-name');
-            const name = nameInput.value.trim();
+            const emoji = document.getElementById('new-habit-emoji').value.trim() || '🎯';
+            const name = document.getElementById('new-habit-name').value.trim();
             if (!name) return;
-
-            state.habits.push({
-                id: 'h_' + Date.now(),
-                emoji: emojiInput.value.trim() || '🎯',
-                name,
-                history: {}
-            });
-            emojiInput.value = '';
-            nameInput.value = '';
-            saveState();
-            renderHabits();
-            showToast('Nieuwe gewoonte toegevoegd!', 'success');
-        }
-
-        function deleteHabit(id) {
-            state.habits = state.habits.filter(h => h.id !== id);
+            state.habits.push({ id: 'h_' + Date.now(), emoji, name, history: {} });
+            document.getElementById('new-habit-emoji').value = '';
+            document.getElementById('new-habit-name').value = '';
             saveState();
             renderHabits();
         }
 
-        // ==========================================
-        // 10. GOOGLE OAUTH 2.0 INTEGRATIE & MODAL
-        // ==========================================
+        // Google Modal & OAuth
         function openGoogleModal() {
             document.getElementById('input-name-acc1').value = state.googleConfig.acc1.name;
             document.getElementById('input-email-acc1').value = state.googleConfig.acc1.email || '';
             document.getElementById('input-name-acc2').value = state.googleConfig.acc2.name;
             document.getElementById('input-email-acc2').value = state.googleConfig.acc2.email || '';
             document.getElementById('input-google-client-id').value = state.googleConfig.clientId || '';
-
-            const modal = document.getElementById('google-modal');
-            modal.classList.remove('hidden');
-            modal.classList.add('flex');
+            const m = document.getElementById('google-modal');
+            m.classList.remove('hidden'); m.classList.add('flex');
         }
 
         function closeGoogleModal() {
-            const modal = document.getElementById('google-modal');
-            modal.classList.add('hidden');
-            modal.classList.remove('flex');
+            const m = document.getElementById('google-modal');
+            m.classList.add('hidden'); m.classList.remove('flex');
         }
 
         function saveAccountSettings() {
@@ -1298,179 +1132,85 @@
             state.googleConfig.acc2.name = document.getElementById('input-name-acc2').value.trim() || 'Werk';
             state.googleConfig.acc2.email = document.getElementById('input-email-acc2').value.trim();
             state.googleConfig.clientId = document.getElementById('input-google-client-id').value.trim();
-
             saveState();
             renderAll();
             closeGoogleModal();
-            showToast('Account-instellingen opgeslagen!', 'success');
         }
 
         function resetDemoData() {
-            const currentTheme = state.theme;
+            const theme = state.theme;
             state = createDefaultState();
-            state.theme = currentTheme;
+            state.theme = theme;
             saveState();
             renderAll();
-            fetchWeatherData();
             closeGoogleModal();
-            showToast('Standaard voorbeelddata hersteld.', 'info');
         }
 
-        // Echte Google Identity Services OAuth 2.0 Token Flow voor Calendar, Gmail & Tasks
         function connectRealGoogleAccount(accKey) {
             const clientId = document.getElementById('input-google-client-id').value.trim();
-            if (!clientId) {
-                showToast('Vul eerst een Google Cloud OAuth 2.0 Client ID in onderaan het venster.', 'error');
-                return;
-            }
+            if (!clientId) return showToast('Vul eerst een OAuth Client ID in.', 'error');
             state.googleConfig.clientId = clientId;
             saveState();
-
-            if (!window.google || !window.google.accounts || !window.google.accounts.oauth2) {
-                showToast('Google Identity script is nog niet geladen. Controleer je internetverbinding.', 'error');
-                return;
-            }
-
-            const hintEmail = accKey === 'acc1'
-                ? document.getElementById('input-email-acc1').value.trim()
-                : document.getElementById('input-email-acc2').value.trim();
-
+            if (!window.google?.accounts?.oauth2) return showToast('Google Identity script niet geladen.', 'error');
             const tokenClient = google.accounts.oauth2.initTokenClient({
                 client_id: clientId,
                 scope: 'https://www.googleapis.com/auth/calendar.readonly https://www.googleapis.com/auth/gmail.readonly https://www.googleapis.com/auth/tasks.readonly',
-                hint: hintEmail || undefined,
                 prompt: 'select_account',
-                callback: async (tokenResponse) => {
-                    if (tokenResponse && tokenResponse.access_token) {
-                        googleAccessTokens[accKey] = tokenResponse.access_token;
+                callback: async (resp) => {
+                    if (resp?.access_token) {
+                        googleAccessTokens[accKey] = resp.access_token;
                         document.getElementById(`modal-status-${accKey}`).textContent = 'Live verbonden ✓';
                         document.getElementById(`status-dot-${accKey}`).classList.remove('hidden');
                         document.getElementById('sync-btn').classList.remove('hidden');
                         document.getElementById('sync-btn').classList.add('flex');
-                        showToast(`${state.googleConfig[accKey].name} succesvol gekoppeld! Data wordt opgehaald...`, 'success');
-                        await fetchGoogleDataForAccount(accKey, tokenResponse.access_token);
+                        await fetchGoogleDataForAccount(accKey, resp.access_token);
                     }
                 }
             });
-
             tokenClient.requestAccessToken();
         }
 
         async function syncConnectedGoogleAccounts() {
-            let syncedAny = false;
-            for (const accKey of ['acc1', 'acc2']) {
-                if (googleAccessTokens[accKey]) {
-                    await fetchGoogleDataForAccount(accKey, googleAccessTokens[accKey]);
-                    syncedAny = true;
-                }
+            for (const key of ['acc1', 'acc2']) {
+                if (googleAccessTokens[key]) await fetchGoogleDataForAccount(key, googleAccessTokens[key]);
             }
-            if (syncedAny) showToast('Google accounts gesynchroniseerd!', 'success');
+            showToast('Google accounts gesynchroniseerd!', 'success');
         }
 
         async function fetchGoogleDataForAccount(accKey, token) {
             const headers = { Authorization: `Bearer ${token}` };
-
-            // 1. Google Calendar Events (komende 7 dagen)
-            try {
-                const timeMin = new Date().toISOString();
-                const timeMax = new Date(Date.now() + 7 * 86400000).toISOString();
-                const calRes = await fetch(`https://www.googleapis.com/calendar/v3/calendars/primary/events?timeMin=${encodeURIComponent(timeMin)}&timeMax=${encodeURIComponent(timeMax)}&singleEvents=true&orderBy=startTime&maxResults=12`, { headers });
-                if (calRes.ok) {
-                    const calData = await calRes.json();
-                    // Verwijder eerdere live-gesynchroniseerde items van dit account en vervang door actuele
-                    state.agenda = state.agenda.filter(a => !(a.account === accKey && a.isGoogleSync));
-                    (calData.items || []).forEach(ev => {
-                        const startRaw = ev.start?.dateTime || ev.start?.date;
-                        if (!startRaw) return;
-                        const dt = new Date(startRaw);
-                        const dateStr = dt.toISOString().split('T')[0];
-                        const timeStr = ev.start?.dateTime ? dt.toLocaleTimeString('nl-NL', { hour: '2-digit', minute: '2-digit' }) : 'Hele dag';
-                        state.agenda.push({
-                            id: 'gcal_' + ev.id,
-                            title: ev.summary || '(Geen titel)',
-                            date: dateStr,
-                            time: timeStr,
-                            location: ev.location || '',
-                            account: accKey,
-                            isGoogleSync: true
-                        });
-                    });
-                }
-            } catch (e) {
-                console.warn('Calendar sync fout:', e);
-            }
-
-            // 2. Gmail Ongelezen Berichten (max 6 meest recente)
-            try {
-                const listRes = await fetch('https://gmail.googleapis.com/gmail/v1/users/me/messages?q=is:unread&maxResults=6', { headers });
-                if (listRes.ok) {
-                    const listData = await listRes.json();
-                    state.mails = state.mails.filter(m => !(m.account === accKey && m.isGoogleSync));
-                    for (const msg of (listData.messages || [])) {
-                        const msgRes = await fetch(`https://gmail.googleapis.com/gmail/v1/users/me/messages/${msg.id}?format=metadata&metadataHeaders=From&metadataHeaders=Subject&metadataHeaders=Date`, { headers });
-                        if (msgRes.ok) {
-                            const detail = await msgRes.json();
-                            const hdrs = detail.payload?.headers || [];
-                            const from = (hdrs.find(h => h.name === 'From')?.value || 'Onbekend').replace(/<.*>/, '').trim();
-                            const subject = hdrs.find(h => h.name === 'Subject')?.value || '(Geen onderwerp)';
-                            state.mails.unshift({
-                                id: 'gmail_' + msg.id,
-                                sender: from,
-                                subject: subject,
-                                time: 'Live',
-                                snippet: detail.snippet || '',
-                                account: accKey,
-                                handled: false,
-                                isGoogleSync: true
-                            });
-                        }
-                    }
-                }
-            } catch (e) {
-                console.warn('Gmail sync fout:', e);
-            }
-
-            // 3. Google Tasks
             try {
                 const tlRes = await fetch('https://tasks.googleapis.com/tasks/v1/users/@me/lists?maxResults=1', { headers });
                 if (tlRes.ok) {
-                    const tlData = await tlRes.json();
-                    const firstList = tlData.items?.[0];
+                    const firstList = (await tlRes.json()).items?.[0];
                     if (firstList) {
-                        const tasksRes = await fetch(`https://tasks.googleapis.com/tasks/v1/lists/${firstList.id}/tasks?showCompleted=false&maxResults=15`, { headers });
-                        if (tasksRes.ok) {
-                            const tasksData = await tasksRes.json();
-                            state.tasks = state.tasks.filter(t => !(t.account === accKey && t.isGoogleSync));
-                            (tasksData.items || []).forEach(gt => {
-                                if (!gt.title) return;
-                                state.tasks.push({
-                                    id: 'gtask_' + gt.id,
-                                    text: gt.title,
-                                    account: accKey,
-                                    done: gt.status === 'completed',
-                                    isGoogleSync: true
-                                });
+                        const tasksData = await (await fetch(`https://tasks.googleapis.com/tasks/v1/lists/${firstList.id}/tasks?showCompleted=false&maxResults=15`, { headers })).json();
+                        state.tasks = state.tasks.filter(t => !(t.account === accKey && t.isGoogleSync));
+                        (tasksData.items || []).forEach(gt => {
+                            if (!gt.title) return;
+                            state.tasks.push({
+                                id: 'gtask_' + gt.id,
+                                text: gt.title,
+                                account: accKey,
+                                dueDate: gt.due ? gt.due.slice(0, 16) : '',
+                                done: gt.status === 'completed',
+                                isGoogleSync: true
                             });
-                        }
+                        });
                     }
                 }
-            } catch (e) {
-                console.warn('Google Tasks sync fout:', e);
-            }
-
+            } catch (e) { console.warn(e); }
             saveState();
             renderAll();
         }
 
-        // ==========================================
-        // 11. INITIALISATIE
-        // ==========================================
         function renderAll() {
             renderFilterButtons();
             renderDeadlines();
             renderAgenda();
             renderMails();
             renderTasks();
+            renderFinance();
             renderHabits();
         }
 
@@ -1478,9 +1218,9 @@
             applyTheme();
             updateClock();
             setInterval(updateClock, 15000);
-
             renderAll();
             fetchWeatherData();
+            if (state.financeConfig.sheetId) fetchFinanceSheet();
             lucide.createIcons();
         });
     </script>
