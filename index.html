@@ -4,20 +4,27 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Mijn Overzicht — Persoonlijk Dashboard</title>
+    <!-- Tailwind CSS -->
     <script src="https://cdn.tailwindcss.com"></script>
     <script>
         tailwind.config = {
             darkMode: 'class',
             theme: {
                 extend: {
-                    fontFamily: { sans: ['Inter', 'system-ui', 'sans-serif'] }
+                    fontFamily: {
+                        sans: ['Inter', 'system-ui', 'sans-serif'],
+                    }
                 }
             }
         }
     </script>
+    <!-- Google Fonts: Inter -->
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <!-- Lucide Icons -->
     <script src="https://unpkg.com/lucide@latest"></script>
+    <!-- Google Identity Services voor optionele echte OAuth koppeling -->
     <script src="https://accounts.google.com/gsi/client" async defer></script>
+
     <style>
         body { font-family: 'Inter', sans-serif; }
         ::-webkit-scrollbar { width: 6px; height: 6px; }
@@ -29,6 +36,7 @@
 </head>
 <body class="bg-slate-50 text-slate-800 dark:bg-slate-950 dark:text-slate-100 min-h-screen transition-colors duration-200">
 
+    <!-- Toast Notificatie Container -->
     <div id="toast-container" class="fixed bottom-4 right-4 z-50 flex flex-col gap-2 max-w-sm w-full pointer-events-none px-4 sm:px-0"></div>
 
     <!-- Top Navigatie & Filterbalk -->
@@ -296,7 +304,7 @@
             </section>
         </div>
 
-        <!-- RIJ 3: FINANCIËN SHEET (GOOGLE SPREADSHEETS KOPPELING) -->
+        <!-- RIJ 3: FINANCIËN — PERSOONLIJK BUDGET 2026 -->
         <section class="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200/80 dark:border-slate-800 shadow-sm p-5">
             <div class="flex flex-col md:flex-row md:items-center justify-between gap-4 mb-5">
                 <div class="flex items-center gap-3">
@@ -304,14 +312,28 @@
                         <i data-lucide="wallet" class="w-5 h-5"></i>
                     </div>
                     <div>
-                        <div class="flex items-center gap-2">
-                            <h2 class="font-bold text-base text-slate-900 dark:text-white">Financiën — Google Spreadsheets</h2>
-                            <span id="finance-status-badge" class="text-[11px] font-semibold px-2 py-0.5 rounded-full bg-slate-100 dark:bg-slate-800 text-slate-500">Voorbeelddata</span>
+                        <div class="flex items-center gap-2 flex-wrap">
+                            <h2 class="font-bold text-base text-slate-900 dark:text-white">Financiën — Persoonlijk Budget 2026</h2>
+                            <span id="finance-status-badge" class="text-[11px] font-semibold px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-700">november 2026</span>
                         </div>
-                        <p class="text-xs text-slate-500 dark:text-slate-400" id="finance-updated-text">Laatst bijgewerkt: lokaal</p>
+                        <p class="text-xs text-slate-500 dark:text-slate-400" id="finance-updated-text">Laatst bijgewerkt: voorgeladen uit je sheet</p>
                     </div>
                 </div>
-                <div class="flex items-center gap-2">
+                <div class="flex flex-wrap items-center gap-2">
+                    <select id="finance-month-select" onchange="changeFinanceMonth(this.value)" class="px-3 py-1.5 rounded-xl text-xs font-semibold bg-slate-100 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-200">
+                        <option value="jan">jan</option>
+                        <option value="feb">feb</option>
+                        <option value="mrt">mrt</option>
+                        <option value="apr">apr</option>
+                        <option value="mei">mei</option>
+                        <option value="juni">juni</option>
+                        <option value="juli">juli</option>
+                        <option value="augustus">augustus</option>
+                        <option value="september">september</option>
+                        <option value="oktober">oktober</option>
+                        <option value="november" selected>november</option>
+                        <option value="December">December</option>
+                    </select>
                     <button onclick="fetchFinanceSheet()" class="flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-semibold bg-emerald-50 dark:bg-emerald-950/60 text-emerald-700 dark:text-emerald-300 hover:bg-emerald-100 transition">
                         <i data-lucide="refresh-cw" class="w-3.5 h-3.5"></i> Ververs Sheet
                     </button>
@@ -322,22 +344,22 @@
             </div>
 
             <!-- KPI Kaarten -->
-            <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3.5 mb-5">
+            <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3.5 mb-4">
                 <div class="p-4 rounded-xl bg-slate-50 dark:bg-slate-800/60 border border-slate-200/70 dark:border-slate-700/60">
-                    <div class="text-[11px] uppercase font-semibold text-slate-400">Netto Saldo</div>
+                    <div class="text-[11px] uppercase font-semibold text-slate-400">Om opzij te zetten</div>
                     <div id="fin-balance" class="text-xl font-bold text-slate-900 dark:text-white mt-1">€ 0,00</div>
                 </div>
                 <div class="p-4 rounded-xl bg-slate-50 dark:bg-slate-800/60 border border-slate-200/70 dark:border-slate-700/60">
-                    <div class="text-[11px] uppercase font-semibold text-slate-400">Inkomen (maand)</div>
+                    <div class="text-[11px] uppercase font-semibold text-slate-400">Inkomen totaal</div>
                     <div id="fin-income" class="text-xl font-bold text-emerald-600 dark:text-emerald-400 mt-1">€ 0,00</div>
                 </div>
                 <div class="p-4 rounded-xl bg-slate-50 dark:bg-slate-800/60 border border-slate-200/70 dark:border-slate-700/60">
-                    <div class="text-[11px] uppercase font-semibold text-slate-400">Uitgaven (maand)</div>
+                    <div class="text-[11px] uppercase font-semibold text-slate-400">Totaal uitgegeven</div>
                     <div id="fin-expenses" class="text-xl font-bold text-rose-600 dark:text-rose-400 mt-1">€ 0,00</div>
                 </div>
                 <div class="p-4 rounded-xl bg-slate-50 dark:bg-slate-800/60 border border-slate-200/70 dark:border-slate-700/60">
                     <div class="flex items-center justify-between text-[11px] uppercase font-semibold text-slate-400">
-                        <span>Resterend budget</span>
+                        <span>Variabele uitgaven</span>
                         <span id="fin-budget-pct" class="text-slate-600 dark:text-slate-300">0%</span>
                     </div>
                     <div id="fin-remaining" class="text-xl font-bold text-slate-900 dark:text-white mt-1">€ 0,00</div>
@@ -347,13 +369,19 @@
                 </div>
             </div>
 
-            <!-- Recente regels / categorieën uit Sheet -->
+            <!-- Budgetten Chips -->
+            <div class="mb-5">
+                <div class="text-[11px] uppercase font-semibold text-slate-400 mb-2">Budgetten (resterend / overschrijding)</div>
+                <div id="finance-budgets-chips" class="flex flex-wrap gap-2"></div>
+            </div>
+
+            <!-- Top categorieën uit gekozen maand -->
             <div class="overflow-x-auto">
                 <table class="w-full text-left border-collapse text-xs">
                     <thead>
                         <tr class="border-b border-slate-200 dark:border-slate-800 text-slate-500 dark:text-slate-400">
-                            <th class="py-2 pr-3 font-semibold">Datum</th>
-                            <th class="py-2 px-3 font-semibold">Categorie / Omschrijving</th>
+                            <th class="py-2 pr-3 font-semibold">Maand</th>
+                            <th class="py-2 px-3 font-semibold">Categorie</th>
                             <th class="py-2 px-3 font-semibold">Type</th>
                             <th class="py-2 pl-3 text-right font-semibold">Bedrag</th>
                         </tr>
@@ -411,7 +439,7 @@
             <div class="flex items-start justify-between gap-4 border-b border-slate-200 dark:border-slate-800 pb-3">
                 <div>
                     <h3 class="text-lg font-bold text-slate-900 dark:text-white">Finance Sheet Koppelen</h3>
-                    <p class="text-xs text-slate-500 dark:text-slate-400">Gebruik een apart samenvattingsblad in Google Spreadsheets met kolommen: <code>datum, omschrijving, type, bedrag</code> (type: <code>inkomen</code> of <code>uitgave</code>).</p>
+                    <p class="text-xs text-slate-500 dark:text-slate-400">Vooraf ingesteld op <code>Persoonlijk Budget incl. categorieën 2026</code>. Let op: voor live laden via de browser moet de sheet leesbaar zijn voor de link (of via een eigen Apps Script).</p>
                 </div>
                 <button onclick="closeSheetModal()" class="p-1.5 rounded-xl text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800">
                     <i data-lucide="x" class="w-5 h-5"></i>
@@ -421,17 +449,11 @@
             <div class="space-y-3 text-xs">
                 <div>
                     <label class="block font-semibold mb-1">Spreadsheet ID of volledige URL</label>
-                    <input type="text" id="input-sheet-id" placeholder="https://docs.google.com/spreadsheets/d/1ABC.../edit" class="w-full px-3 py-2 rounded-lg bg-slate-100 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 font-mono">
+                    <input type="text" id="input-sheet-id" class="w-full px-3 py-2 rounded-lg bg-slate-100 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 font-mono">
                 </div>
-                <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                    <div>
-                        <label class="block font-semibold mb-1">Tabbladnaam (optioneel)</label>
-                        <input type="text" id="input-sheet-tab" placeholder="Dashboard" class="w-full px-3 py-2 rounded-lg bg-slate-100 dark:bg-slate-800 border border-slate-200 dark:border-slate-700">
-                    </div>
-                    <div>
-                        <label class="block font-semibold mb-1">Maandbudget (€)</label>
-                        <input type="number" id="input-sheet-budget" step="10" placeholder="2500" class="w-full px-3 py-2 rounded-lg bg-slate-100 dark:bg-slate-800 border border-slate-200 dark:border-slate-700">
-                    </div>
+                <div>
+                    <label class="block font-semibold mb-1">Maandtabblad (bijv. jan, feb, mrt, november, December)</label>
+                    <input type="text" id="input-sheet-tab" class="w-full px-3 py-2 rounded-lg bg-slate-100 dark:bg-slate-800 border border-slate-200 dark:border-slate-700">
                 </div>
             </div>
 
@@ -495,7 +517,24 @@
     </div>
 
     <script>
-        const STORAGE_KEY = 'mijn_overzicht_dashboard_v2';
+        const STORAGE_KEY = 'mijn_overzicht_dashboard_v3';
+        const BUDGET_SHEET_ID = '1ATrcS9mc92jyDVERX0hCLvn43T2lnlTnyKzItiX2bTs';
+
+        // Vooraf geladen maandtotalen & budgetten uit Persoonlijk Budget incl. categorieën 2026
+        const INITIAL_MONTH_DATA = {
+            jan: { monthLabel: 'januari 2026', incomeTotal: 3841.46, fixedTotal: 2348.57, variableTotal: 1630.51, spentTotal: 3979.08, saveTotal: -137.62, budgets: [{ category: 'Benzine', remaining: 28.98 }, { category: 'Boodschappen', remaining: -108.65 }, { category: 'Festivals', remaining: 143.35 }, { category: 'Zuipen', remaining: -315.89 }], rows: [{ category: 'Netto salaris', type: 'inkomen', amount: 3636.46 }, { category: 'Hypotheek', type: 'vast', amount: 1052.53 }, { category: 'Zuipen', type: 'variabel', amount: 386.44 }, { category: 'Boodschappen', type: 'variabel', amount: 318.65 }] },
+            feb: { monthLabel: 'februari 2026', incomeTotal: 4022.99, fixedTotal: 2054.08, variableTotal: 1416.95, spentTotal: 3471.03, saveTotal: 551.96, budgets: [{ category: 'Benzine', remaining: 134.10 }, { category: 'Boodschappen', remaining: -55.42 }, { category: 'Festivals', remaining: -325.76 }, { category: 'Zuipen', remaining: 12.02 }], rows: [{ category: 'Netto salaris', type: 'inkomen', amount: 3817.99 }, { category: 'Hypotheek', type: 'vast', amount: 1052.53 }, { category: 'Festivals', type: 'variabel', amount: 525.76 }, { category: 'Boodschappen', type: 'variabel', amount: 265.42 }] },
+            mrt: { monthLabel: 'maart 2026', incomeTotal: 4431.00, fixedTotal: 1300.49, variableTotal: 1275.38, spentTotal: 2575.87, saveTotal: 1855.13, budgets: [{ category: 'Benzine', remaining: 48.09 }, { category: 'Boodschappen', remaining: 64.63 }, { category: 'Festivals', remaining: 168.33 }, { category: 'Zuipen', remaining: -129.10 }], rows: [{ category: 'Netto salaris', type: 'inkomen', amount: 3521.58 }, { category: 'Overige inkomsten', type: 'inkomen', amount: 909.42 }, { category: 'Auto onderhoud', type: 'variabel', amount: 469.21 }, { category: 'Boodschappen', type: 'variabel', amount: 335.37 }] },
+            apr: { monthLabel: 'april 2026', incomeTotal: 4213.46, fixedTotal: 2423.22, variableTotal: 1790.09, spentTotal: 4213.31, saveTotal: 0.15, budgets: [{ category: 'Benzine', remaining: 110.36 }, { category: 'Boodschappen', remaining: -43.09 }, { category: 'Festivals', remaining: 169.61 }, { category: 'Zuipen', remaining: -78.55 }], rows: [{ category: 'Netto salaris', type: 'inkomen', amount: 3708.70 }, { category: 'Hypotheek', type: 'vast', amount: 1052.53 }, { category: 'Vakantie/reis', type: 'variabel', amount: 786.88 }, { category: 'Boodschappen', type: 'variabel', amount: 253.09 }] },
+            mei: { monthLabel: 'mei 2026', incomeTotal: 4199.52, fixedTotal: 2043.60, variableTotal: 1939.20, spentTotal: 3982.80, saveTotal: 216.72, budgets: [{ category: 'Benzine', remaining: -46.56 }, { category: 'Boodschappen', remaining: -93.58 }, { category: 'Festivals', remaining: 137.50 }, { category: 'Zuipen', remaining: 77.52 }], rows: [{ category: 'Netto salaris', type: 'inkomen', amount: 3699.73 }, { category: 'Hypotheek', type: 'vast', amount: 1052.53 }, { category: 'Vakantie/reis', type: 'variabel', amount: 610.38 }, { category: 'Kleding', type: 'variabel', amount: 339.89 }] },
+            juni: { monthLabel: 'juni 2026', incomeTotal: 6557.49, fixedTotal: 2509.41, variableTotal: 2209.35, spentTotal: 4718.76, saveTotal: 1838.73, budgets: [{ category: 'Benzine', remaining: -86.33 }, { category: 'Boodschappen', remaining: -170.82 }, { category: 'Festivals', remaining: -131.14 }, { category: 'Zuipen', remaining: -148.50 }], rows: [{ category: 'Netto salaris', type: 'inkomen', amount: 3817.99 }, { category: 'Netto vakantiegeld', type: 'inkomen', amount: 2267.10 }, { category: 'Hypotheek', type: 'vast', amount: 1052.53 }, { category: 'Vakantie/reis', type: 'variabel', amount: 549.21 }] },
+            juli: { monthLabel: 'juli 2026', incomeTotal: 3936.23, fixedTotal: 2389.45, variableTotal: 4253.81, spentTotal: 6643.26, saveTotal: -2707.03, budgets: [{ category: 'Benzine', remaining: -75.06 }, { category: 'Boodschappen', remaining: -120.32 }, { category: 'Festivals', remaining: -853.96 }, { category: 'Zuipen', remaining: 18.21 }, { category: 'Horeca', remaining: 38.84 }], rows: [{ category: 'Netto salaris', type: 'inkomen', amount: 3697.23 }, { category: 'Vakantie/reis', type: 'variabel', amount: 1721.98 }, { category: 'Festivals', type: 'variabel', amount: 1053.96 }, { category: 'Hypotheek', type: 'vast', amount: 1052.53 }] },
+            augustus: { monthLabel: 'augustus 2026', incomeTotal: 3901.23, fixedTotal: 2347.19, variableTotal: 1474.94, spentTotal: 3822.13, saveTotal: 79.10, budgets: [{ category: 'Benzine', remaining: -129.34 }, { category: 'Boodschappen', remaining: -78.72 }, { category: 'Festivals', remaining: 53.41 }, { category: 'Zuipen', remaining: -316.09 }], rows: [{ category: 'Netto salaris', type: 'inkomen', amount: 3697.23 }, { category: 'Hypotheek', type: 'vast', amount: 1052.53 }, { category: 'Benzine', type: 'variabel', amount: 379.34 }, { category: 'Zuipen', type: 'variabel', amount: 307.60 }] },
+            september: { monthLabel: 'september 2026', incomeTotal: 3910.85, fixedTotal: 2209.00, variableTotal: 1759.20, spentTotal: 3968.20, saveTotal: -57.35, budgets: [{ category: 'Benzine', remaining: 101.11 }, { category: 'Boodschappen', remaining: -83.07 }, { category: 'Festivals', remaining: 152.11 }, { category: 'Zuipen', remaining: -19.52 }], rows: [{ category: 'Netto salaris', type: 'inkomen', amount: 3706.85 }, { category: 'Hypotheek', type: 'vast', amount: 1052.53 }, { category: 'Vakantie/reis', type: 'variabel', amount: 734.31 }, { category: 'Boodschappen', type: 'variabel', amount: 293.07 }] },
+            oktober: { monthLabel: 'oktober 2026', incomeTotal: 3931.77, fixedTotal: 2156.81, variableTotal: 2583.55, spentTotal: 4740.36, saveTotal: -808.59, budgets: [{ category: 'Benzine', remaining: -67.17 }, { category: 'Boodschappen', remaining: -202.77 }, { category: 'Festivals', remaining: -36.89 }, { category: 'Zuipen', remaining: 200.35 }], rows: [{ category: 'Netto salaris', type: 'inkomen', amount: 3727.77 }, { category: 'Auto onderhoud', type: 'variabel', amount: 1180.00 }, { category: 'Hypotheek', type: 'vast', amount: 1052.53 }, { category: 'Boodschappen', type: 'variabel', amount: 412.77 }] },
+            november: { monthLabel: 'november 2026', incomeTotal: 4079.33, fixedTotal: 2156.06, variableTotal: 1382.34, spentTotal: 3538.40, saveTotal: 540.93, budgets: [{ category: 'Benzine', remaining: 11.26 }, { category: 'Boodschappen', remaining: -141.23 }, { category: 'Festivals', remaining: -23.58 }, { category: 'Zuipen', remaining: 127.33 }], rows: [{ category: 'Netto salaris', type: 'inkomen', amount: 3778.33 }, { category: 'Hypotheek', type: 'vast', amount: 1052.53 }, { category: 'Boodschappen', type: 'variabel', amount: 351.23 }, { category: 'Benzine', type: 'variabel', amount: 238.74 }] },
+            December: { monthLabel: 'december 2026', incomeTotal: 0, fixedTotal: 0, variableTotal: 0, spentTotal: 0, saveTotal: 0, budgets: [], rows: [] }
+        };
 
         function getOffsetDateStr(offsetDays = 0) {
             const d = new Date();
@@ -541,16 +580,10 @@
                     acc2: { name: 'Werk', email: 'werk@organisatie.nl' }
                 },
                 financeConfig: {
-                    sheetId: '',
-                    tabName: '',
-                    monthlyBudget: 2500,
+                    sheetId: BUDGET_SHEET_ID,
+                    tabName: 'november',
                     lastSynced: null,
-                    rows: [
-                        { date: today, desc: 'Salaris / Factuur', type: 'inkomen', amount: 3450 },
-                        { date: today, desc: 'Boodschappen Albert Heijn', type: 'uitgave', amount: 92.5 },
-                        { date: yesterday, desc: 'Hypotheek / Huur', type: 'uitgave', amount: 1180 },
-                        { date: twoDaysAgo, desc: 'Sportschool & Supplementen', type: 'uitgave', amount: 64 }
-                    ]
+                    months: JSON.parse(JSON.stringify(INITIAL_MONTH_DATA))
                 },
                 agenda: [
                     { id: 'ag1', title: 'Daily Stand-up & Sprint Planning', date: today, time: '09:30', location: 'Google Meet', account: 'acc2' },
@@ -582,7 +615,18 @@
         function loadState() {
             try {
                 const raw = localStorage.getItem(STORAGE_KEY);
-                return raw ? { ...createDefaultState(), ...JSON.parse(raw) } : createDefaultState();
+                const base = createDefaultState();
+                if (!raw) return base;
+                const parsed = JSON.parse(raw);
+                return {
+                    ...base,
+                    ...parsed,
+                    financeConfig: {
+                        ...base.financeConfig,
+                        ...(parsed.financeConfig || {}),
+                        months: { ...base.financeConfig.months, ...((parsed.financeConfig && parsed.financeConfig.months) || {}) }
+                    }
+                };
             } catch {
                 return createDefaultState();
             }
@@ -793,7 +837,10 @@
                                 <div class="flex items-center gap-1.5 mt-1">${getAccountBadge(dl.account)}<span class="text-[11px] text-slate-500">${label}</span></div>
                             </div>
                         </div>
-                        <span class="text-[11px] font-semibold px-2.5 py-1 rounded-lg whitespace-nowrap ${urg.cls}">${urg.label}</span>
+                        <div class="flex items-center gap-1.5 flex-shrink-0">
+                            <span class="text-[11px] font-semibold px-2.5 py-1 rounded-lg whitespace-nowrap ${urg.cls}">${urg.label}</span>
+                            <button onclick="deleteDeadline('${dl.id}')" class="opacity-70 sm:opacity-0 group-hover:opacity-100 p-1 text-slate-400 hover:text-rose-500 transition" title="Verwijder deadline"><i data-lucide="trash-2" class="w-3.5 h-3.5"></i></button>
+                        </div>
                     </div>`;
             }).join('');
         }
@@ -817,12 +864,19 @@
             if (d) { d.done = !d.done; saveState(); renderDeadlines(); }
         }
 
+        function deleteDeadline(id) {
+            state.deadlines = state.deadlines.filter(x => x.id !== id);
+            saveState();
+            renderDeadlines();
+            showToast('Deadline verwijderd.', 'info');
+        }
+
         // Agenda
         function renderAgenda() {
             const container = document.getElementById('agenda-list');
             const filtered = state.agenda.filter(a => matchesFilter(a.account)).sort((a, b) => (a.date + a.time).localeCompare(b.date + b.time));
             container.innerHTML = filtered.length ? filtered.map(item => `
-                <div class="flex items-start gap-3 p-3 rounded-xl bg-slate-50/90 dark:bg-slate-800/60 border border-slate-200/70 dark:border-slate-700/60">
+                <div class="group flex items-start gap-3 p-3 rounded-xl bg-slate-50/90 dark:bg-slate-800/60 border border-slate-200/70 dark:border-slate-700/60">
                     <div class="w-1 self-stretch rounded-full ${item.account === 'acc1' ? 'bg-blue-500' : 'bg-emerald-500'}"></div>
                     <div class="w-14 flex-shrink-0">
                         <div class="text-xs font-bold">${escapeHtml(item.time)}</div>
@@ -832,7 +886,9 @@
                         <div class="text-xs font-semibold truncate">${escapeHtml(item.title)}</div>
                         <div class="flex items-center gap-2 mt-1">${getAccountBadge(item.account)}${item.location ? `<span class="text-[11px] text-slate-500 truncate">📍 ${escapeHtml(item.location)}</span>` : ''}</div>
                     </div>
+                    <button onclick="deleteAgendaItem('${item.id}')" class="opacity-70 sm:opacity-0 group-hover:opacity-100 p-1 text-slate-400 hover:text-rose-500 transition" title="Verwijder afspraak"><i data-lucide="trash-2" class="w-3.5 h-3.5"></i></button>
                 </div>`).join('') : `<div class="text-xs text-slate-400 text-center py-10">Geen afspraken.</div>`;
+            lucide.createIcons();
         }
 
         function addAgendaItem(e) {
@@ -848,6 +904,13 @@
             saveState();
             toggleForm('agenda-form');
             renderAgenda();
+        }
+
+        function deleteAgendaItem(id) {
+            state.agenda = state.agenda.filter(a => a.id !== id);
+            saveState();
+            renderAgenda();
+            showToast('Afspraak verwijderd.', 'info');
         }
 
         // Mails
@@ -869,13 +932,24 @@
                         <span class="text-[10px] text-slate-400">${escapeHtml(mail.time)}</span>
                     </div>
                     <div class="text-xs font-semibold">${escapeHtml(mail.subject)}</div>
-                    <button onclick="toggleMailHandled('${mail.id}')" class="mt-2 text-[11px] font-semibold text-indigo-600 dark:text-indigo-400">${mail.handled ? 'Zet terug' : 'Markeer afgehandeld'}</button>
+                    <div class="flex items-center justify-between mt-2">
+                        <button onclick="toggleMailHandled('${mail.id}')" class="text-[11px] font-semibold text-indigo-600 dark:text-indigo-400">${mail.handled ? 'Zet terug' : 'Markeer afgehandeld'}</button>
+                        <button onclick="deleteMail('${mail.id}')" class="p-1 text-slate-400 hover:text-rose-500 transition" title="Verwijder mail"><i data-lucide="trash-2" class="w-3.5 h-3.5"></i></button>
+                    </div>
                 </div>`).join('') : `<div class="text-xs text-slate-400 text-center py-10">Inbox bijgewerkt.</div>`;
+            lucide.createIcons();
         }
 
         function toggleMailHandled(id) {
             const m = state.mails.find(x => x.id === id);
             if (m) { m.handled = !m.handled; saveState(); renderMails(); }
+        }
+
+        function deleteMail(id) {
+            state.mails = state.mails.filter(x => x.id !== id);
+            saveState();
+            renderMails();
+            showToast('Mail verwijderd.', 'info');
         }
 
         // Taken (MET DEADLINES)
@@ -945,32 +1019,17 @@
             renderTasks();
         }
 
-        // Financiën Sheet (Google Spreadsheets GViz CSV)
+        // Financiën — Persoonlijk Budget incl. categorieën 2026
         function extractSheetId(input) {
             const m = (input || '').match(/\/spreadsheets\/d\/([a-zA-Z0-9-_]+)/);
             return m ? m[1] : (input || '').trim();
         }
 
-        function openSheetModal() {
-            document.getElementById('input-sheet-id').value = state.financeConfig.sheetId || '';
-            document.getElementById('input-sheet-tab').value = state.financeConfig.tabName || '';
-            document.getElementById('input-sheet-budget').value = state.financeConfig.monthlyBudget || 2500;
-            const m = document.getElementById('sheet-modal');
-            m.classList.remove('hidden'); m.classList.add('flex');
-        }
-
-        function closeSheetModal() {
-            const m = document.getElementById('sheet-modal');
-            m.classList.add('hidden'); m.classList.remove('flex');
-        }
-
-        async function saveAndSyncSheet() {
-            state.financeConfig.sheetId = extractSheetId(document.getElementById('input-sheet-id').value);
-            state.financeConfig.tabName = document.getElementById('input-sheet-tab').value.trim();
-            state.financeConfig.monthlyBudget = Number(document.getElementById('input-sheet-budget').value) || 2500;
-            saveState();
-            closeSheetModal();
-            await fetchFinanceSheet();
+        function parseEuroNumber(raw) {
+            if (typeof raw === 'number') return raw;
+            const cleaned = String(raw || '').replace(/€/g, '').replace(/\s+/g, '').replace(/\./g, '').replace(',', '.');
+            const n = parseFloat(cleaned);
+            return Number.isFinite(n) ? n : 0;
         }
 
         function parseSimpleCsvLine(line) {
@@ -986,69 +1045,130 @@
             return out;
         }
 
-        async function fetchFinanceSheet() {
-            const { sheetId, tabName } = state.financeConfig;
-            if (!sheetId) { renderFinance(); return; }
-            const sheetParam = tabName ? `&sheet=${encodeURIComponent(tabName)}` : '';
-            const url = `https://docs.google.com/spreadsheets/d/${encodeURIComponent(sheetId)}/gviz/tq?tqx=out:csv${sheetParam}`;
-            try {
-                const csv = await (await fetch(url)).text();
-                const lines = csv.split(/\r?\n/).filter(Boolean).slice(1);
-                const rows = lines.map(line => {
-                    const [date, desc, type, amountRaw] = parseSimpleCsvLine(line);
-                    const amount = Math.abs(Number(String(amountRaw || '0').replace(',', '.').replace(/[^\d.-]/g, '')) || 0);
-                    return { date: date || '', desc: desc || '', type: (type || 'uitgave').toLowerCase(), amount };
-                }).filter(r => r.desc && r.amount > 0);
+        function parseBudgetTabCsv(csvText, fallbackTab) {
+            const lines = csvText.split(/\r?\n/).map(l => parseSimpleCsvLine(l));
+            const data = { monthLabel: fallbackTab, incomeTotal: 0, fixedTotal: 0, variableTotal: 0, spentTotal: 0, saveTotal: 0, budgets: [], rows: [] };
+            let mode = null;
 
-                state.financeConfig.rows = rows;
-                state.financeConfig.lastSynced = new Date().toLocaleTimeString('nl-NL', { hour: '2-digit', minute: '2-digit' });
+            for (const cols of lines) {
+                const c0 = (cols[0] || '').trim(), c1 = (cols[1] || '').trim(), c2 = (cols[2] || '').trim(), c3 = (cols[3] || '').trim();
+                if (c0 === 'Maand:' && c1) data.monthLabel = c1;
+                if (c0 === 'Inkomen' && c1 === 'Bedrag') { mode = 'income'; continue; }
+                if (c0 === 'Vaste uitgaven' && c1 === 'Bedrag') { mode = 'fixed'; continue; }
+                if (c0 === 'Variabele uitgaven' && c1 === 'Bedrag') { mode = 'variable'; continue; }
+                if (c0 === 'Totalen' && c1 === 'Bedrag') { mode = 'totals'; continue; }
+                if (c0 === 'Budgetten') { mode = 'budgets'; continue; }
+                if (c0 === 'Totaal uitgegeven:') data.spentTotal = parseEuroNumber(c1);
+                if (c2 === 'Totaal uitgegeven:' && c3) data.spentTotal = parseEuroNumber(c3);
+
+                if (mode === 'income') {
+                    if (c0 === 'Totaal') { data.incomeTotal = parseEuroNumber(c1); mode = null; }
+                    else if (c0 && parseEuroNumber(c1) > 0) data.rows.push({ category: c0, type: 'inkomen', amount: parseEuroNumber(c1) });
+                } else if (mode === 'fixed') {
+                    if (c0 === 'Totaal') { data.fixedTotal = parseEuroNumber(c1); mode = null; }
+                    else if (c0 && parseEuroNumber(c1) > 0) data.rows.push({ category: c0, type: 'vast', amount: parseEuroNumber(c1) });
+                } else if (mode === 'variable') {
+                    if (c0 === 'Totaal') { data.variableTotal = parseEuroNumber(c1); mode = null; }
+                    else if (c0 && parseEuroNumber(c1) > 0) data.rows.push({ category: c0, type: 'variabel', amount: parseEuroNumber(c1) });
+                } else if (mode === 'totals') {
+                    if (c0 === 'Inkomen totaal') data.incomeTotal = parseEuroNumber(c1);
+                    else if (c0 === 'Vaste uitgaven totaal') data.fixedTotal = parseEuroNumber(c1);
+                    else if (c0 === 'Variabele uitgaven totaal') data.variableTotal = parseEuroNumber(c1);
+                    else if (c0 === 'Totaal om opzij te zetten') { data.saveTotal = parseEuroNumber(c1); mode = null; }
+                } else if (mode === 'budgets') {
+                    if (!c0) { mode = null; continue; }
+                    data.budgets.push({ category: c0, remaining: parseEuroNumber(c1) });
+                }
+            }
+            if (!data.spentTotal && (data.fixedTotal || data.variableTotal)) data.spentTotal = data.fixedTotal + data.variableTotal;
+            return data;
+        }
+
+        function changeFinanceMonth(tabName) {
+            state.financeConfig.tabName = tabName;
+            saveState();
+            renderFinance();
+        }
+
+        function openSheetModal() {
+            document.getElementById('input-sheet-id').value = state.financeConfig.sheetId || BUDGET_SHEET_ID;
+            document.getElementById('input-sheet-tab').value = state.financeConfig.tabName || 'november';
+            const m = document.getElementById('sheet-modal');
+            m.classList.remove('hidden'); m.classList.add('flex');
+        }
+
+        function closeSheetModal() {
+            const m = document.getElementById('sheet-modal');
+            m.classList.add('hidden'); m.classList.remove('flex');
+        }
+
+        async function saveAndSyncSheet() {
+            state.financeConfig.sheetId = extractSheetId(document.getElementById('input-sheet-id').value) || BUDGET_SHEET_ID;
+            state.financeConfig.tabName = document.getElementById('input-sheet-tab').value.trim() || 'november';
+            saveState();
+            closeSheetModal();
+            await fetchFinanceSheet();
+        }
+
+        async function fetchFinanceSheet() {
+            const cfg = state.financeConfig;
+            const sheetId = extractSheetId(cfg.sheetId) || BUDGET_SHEET_ID;
+            const tabName = cfg.tabName || 'november';
+            const url = `https://docs.google.com/spreadsheets/d/${encodeURIComponent(sheetId)}/gviz/tq?tqx=out:csv&sheet=${encodeURIComponent(tabName)}`;
+            try {
+                const res = await fetch(url);
+                if (!res.ok) throw new Error('HTTP ' + res.status);
+                const csv = await res.text();
+                const parsed = parseBudgetTabCsv(csv, tabName);
+                cfg.months[tabName] = parsed;
+                cfg.lastSynced = new Date().toLocaleTimeString('nl-NL', { hour: '2-digit', minute: '2-digit' });
                 saveState();
                 renderFinance();
-                showToast('Finance Sheet gesynchroniseerd!', 'success');
+                showToast(`Budget "${tabName}" live gesynchroniseerd!`, 'success');
             } catch {
-                showToast('Kon Finance Sheet niet laden. Controleer deelrechten (viewer).', 'error');
+                showToast('Kon live sheet niet laden (privé-rechten). Voorgeladen maanddata blijft actief.', 'info');
                 renderFinance();
             }
         }
 
         function renderFinance() {
             const cfg = state.financeConfig;
-            const rows = cfg.rows || [];
-            const income = rows.filter(r => r.type.includes('ink')).reduce((s, r) => s + r.amount, 0);
-            const expenses = rows.filter(r => !r.type.includes('ink')).reduce((s, r) => s + r.amount, 0);
-            const balance = income - expenses;
-            const budget = Number(cfg.monthlyBudget) || 2500;
-            const remaining = Math.max(0, budget - expenses);
-            const pct = Math.min(100, Math.round((expenses / budget) * 100));
+            const tabName = cfg.tabName || 'november';
+            const sel = document.getElementById('finance-month-select');
+            if (sel && [...sel.options].some(o => o.value === tabName)) sel.value = tabName;
 
-            document.getElementById('fin-balance').textContent = formatEuro(balance);
-            document.getElementById('fin-income').textContent = formatEuro(income);
-            document.getElementById('fin-expenses').textContent = formatEuro(expenses);
-            document.getElementById('fin-remaining').textContent = formatEuro(remaining);
-            document.getElementById('fin-budget-pct').textContent = `${pct}%`;
+            const mData = cfg.months[tabName] || INITIAL_MONTH_DATA.november;
+            document.getElementById('fin-balance').textContent = formatEuro(mData.saveTotal);
+            document.getElementById('fin-income').textContent = formatEuro(mData.incomeTotal);
+            document.getElementById('fin-expenses').textContent = formatEuro(mData.spentTotal);
+            document.getElementById('fin-remaining').textContent = formatEuro(mData.variableTotal);
+
+            const pct = mData.incomeTotal > 0 ? Math.min(100, Math.round((mData.spentTotal / mData.incomeTotal) * 100)) : 0;
+            document.getElementById('fin-budget-pct').textContent = `${pct}% van inkomen`;
             document.getElementById('fin-budget-bar').style.width = `${pct}%`;
 
-            const badge = document.getElementById('finance-status-badge');
-            if (cfg.sheetId) {
-                badge.textContent = 'Google Sheet gekoppeld';
-                badge.className = 'text-[11px] font-semibold px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-700';
-                document.getElementById('finance-updated-text').textContent = `Laatst bijgewerkt: ${cfg.lastSynced || 'nog niet gesynchroniseerd'}`;
-            } else {
-                badge.textContent = 'Voorbeelddata';
-                badge.className = 'text-[11px] font-semibold px-2 py-0.5 rounded-full bg-slate-100 text-slate-500';
-                document.getElementById('finance-updated-text').textContent = 'Koppel je Google Spreadsheet via Instellen';
-            }
+            document.getElementById('finance-status-badge').textContent = mData.monthLabel || tabName;
+            document.getElementById('finance-updated-text').textContent = cfg.lastSynced
+                ? `Laatst live gesynchroniseerd: ${cfg.lastSynced} (tab: ${tabName})`
+                : `Voorgeladen uit Persoonlijk Budget 2026 (tab: ${tabName}) — klik op Ververs Sheet voor live sync`;
 
-            document.getElementById('finance-rows-body').innerHTML = rows.slice(0, 8).map(r => {
-                const isInc = r.type.includes('ink');
+            const chipsEl = document.getElementById('finance-budgets-chips');
+            chipsEl.innerHTML = (mData.budgets || []).map(b => {
+                const over = b.remaining < 0;
+                return `<span class="px-2.5 py-1 rounded-lg text-[11px] font-semibold ${over ? 'bg-rose-100 text-rose-700' : 'bg-emerald-100 text-emerald-700'}">${escapeHtml(b.category)}: ${formatEuro(b.remaining)}</span>`;
+            }).join('') || `<span class="text-xs text-slate-400">Geen budgetregels voor deze maand.</span>`;
+
+            const sortedRows = [...(mData.rows || [])].sort((a, b) => b.amount - a.amount).slice(0, 10);
+            document.getElementById('finance-rows-body').innerHTML = sortedRows.map(r => {
+                const isInc = r.type === 'inkomen';
                 return `
                     <tr>
-                        <td class="py-2 pr-3 text-slate-500">${escapeHtml(r.date)}</td>
-                        <td class="py-2 px-3 font-medium">${escapeHtml(r.desc)}</td>
-                        <td class="py-2 px-3"><span class="px-2 py-0.5 rounded-full text-[10px] font-semibold ${isInc ? 'bg-emerald-100 text-emerald-700' : 'bg-rose-100 text-rose-700'}">${isInc ? 'Inkomen' : 'Uitgave'}</span></td>
-                        <td class="py-2 pl-3 text-right font-semibold ${isInc ? 'text-emerald-600' : 'text-rose-600'}">${isInc ? '+' : '-'}${formatEuro(r.amount)}</td>
+                        <td class="py-2 pr-3 text-slate-500">${escapeHtml(mData.monthLabel || tabName)}</td>
+                        <td class="py-2 px-3 font-medium">${escapeHtml(r.category)}</td>
+                        <td class="py-2 px-3"><span class="px-2 py-0.5 rounded-full text-[10px] font-semibold ${isInc ? 'bg-emerald-100 text-emerald-700' : 'bg-slate-100 text-slate-700'}">${escapeHtml(r.type)}</span></td>
+                        <td class="py-2 pl-3 text-right font-semibold ${isInc ? 'text-emerald-600' : 'text-rose-600'}">${formatEuro(r.amount)}</td>
                     </tr>`;
-            }).join('');
+            }).join('') || `<tr><td colspan="4" class="py-4 text-center text-slate-400">Nog geen categorie-data voor deze maand.</td></tr>`;
         }
 
         // Habits
@@ -1083,7 +1203,7 @@
                             return `<td class="py-2.5 px-2 text-center"><button onclick="toggleHabitDay('${habit.id}', '${d.iso}')" class="w-8 h-8 rounded-xl font-bold text-xs ${checked ? 'bg-emerald-500 text-white' : 'bg-slate-100 dark:bg-slate-800 text-transparent'}">✓</button></td>`;
                         }).join('')}
                         <td class="py-3 pl-3 text-center"><span class="px-2.5 py-1 rounded-full text-xs font-bold bg-amber-100 text-amber-700">🔥 ${streak}d</span></td>
-                        <td></td>
+                        <td class="py-3 text-right"><button onclick="deleteHabit('${habit.id}')" class="p-1.5 text-slate-400 hover:text-rose-500 transition" title="Verwijder gewoonte"><i data-lucide="trash-2" class="w-4 h-4"></i></button></td>
                     </tr>`;
             }).join('');
         }
@@ -1108,6 +1228,13 @@
             document.getElementById('new-habit-name').value = '';
             saveState();
             renderHabits();
+        }
+
+        function deleteHabit(id) {
+            state.habits = state.habits.filter(h => h.id !== id);
+            saveState();
+            renderHabits();
+            showToast('Gewoonte verwijderd.', 'info');
         }
 
         // Google Modal & OAuth
@@ -1220,7 +1347,6 @@
             setInterval(updateClock, 15000);
             renderAll();
             fetchWeatherData();
-            if (state.financeConfig.sheetId) fetchFinanceSheet();
             lucide.createIcons();
         });
     </script>
